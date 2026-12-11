@@ -1,8 +1,13 @@
 # Checkpoint
 
-`Last updated: 2026-09-30 · Current phase: LIVE → content cleanup + optional features`
+`Last updated: 2026-12-11 · Current phase: LIVE API DOWN → diagnose Render first`
 
-## ▶ Resume here (2026-09-30)
+## ▶ Resume here (2026-12-11)
+- **🔴 Live API is DOWN (found 2026-12-11).** `/up` and `/api/auth/me` on Render return 503 after ~420 s, or nothing within 60 s. Vercel frontend still serves (200). Not caused by PR #7 (unmerged). **First job next session:** owner checks the Render dashboard (service status Suspended/Failed/Live, Events = last deploy, Logs = last 20–30 lines) and Supabase (paused after inactivity? → Restore project). Then fix, re-test `/up`, `/api/projects`, login.
+- **GitHub state (2026-12-11):** issue #6 "Admin panel and login are slow" open; PR #7 `dev`→`main` "perf(api): cut database round trips…" open (body OK, `Closes #6`, mergeable_state "unstable" = CI blocked by Actions billing lock). **No reviewer requested**: owner has no accepted collaborator yet, so the Reviewers list is empty (an author can't request their own review). YOLO needs another real GitHub account as an accepted collaborator (Settings → Collaborators → Add people → they accept at github.com/Fable07/portfolio/invitations); otherwise merge #7 without it and try YOLO on a later PR. Hold the merge until the API is back up (a merge triggers a Render deploy).
+- After the merge: sync dev (`git pull origin main` + push) and re-measure the live API (pre-fix numbers in "Next steps" below; the 2026-12-11 baseline attempt failed because the API is down).
+
+## Previous resume block (2026-09-30)
 - **Site LIVE**: frontend on Vercel (production = `main`), API https://portfolio-api-podn.onrender.com. `FRONTEND_URLS` on Render set to the Vercel origin + localhost.
 - Release flow (owner decision 2026-09-30): work on `dev` → `git push origin dev` → GitHub PR `dev` → `main` (Create a merge commit, owner merges manually) → sync: `git pull origin main` on dev + `git push origin dev`. Do not use `git push origin dev:main` any more (main gets merge commits that dev lacks until synced).
 - Render auto-deploy switched to **On Commit** (dashboard + render.yaml, 7416a4c) because GitHub Actions is billing-locked. Revert to `checksPass` in both places once Actions runs again.
@@ -88,6 +93,8 @@ Free tier notes: Render sleeps after 15 min idle (~30–60 s cold start); Vercel
 Tell Claude: **"Winky dinky"** (resume phrase, defined in CLAUDE.md) The root `CLAUDE.md` auto-loads this instruction at session start.
 
 ## Session log
+
+- **2026-12-11** — Owner opened issue #6 + PR #7 (admin speed fix); not merged, no reviewer (no collaborator yet). Found the live Render API down (503 / timeouts); Vercel OK. Diagnosis pending owner's Render/Supabase dashboard check.
 
 - **2026-09-28** — Phase 0 complete: reviewed both `frontend/` and `backend/` folders; confirmed Supabase Postgres + in-memory SQLite tests; security scan identified S1–S8; baseline QA all green; wrote `docs/PLAN.md` and root `CLAUDE.md`.
 - **2026-09-28** — Phase 1 complete: monorepo merge done (both histories preserved, 36 commits), root CI workflows added, docker-compose moved to root, Laravel scaffolding removed, security S2/S4/S6 applied, render.yaml Blueprint added, QA all green, Phase 1 documentation and unified deployment runbook created. Ready for push to GitHub and Phases 4–5 deployment.
