@@ -3,6 +3,7 @@
 `Last updated: 2026-12-12 · Current phase: direct uploads LIVE → next: 3-in-1 portfolio design (PLAN.md §10)`
 
 ## ▶ Resume here (2026-12-12)
+- **▶ FIRST THING next session (owner request):** write the 3-in-1 design as `docs/DESIGN-3IN1.md` (schema/`field` column + migrations, API `?field=` + cache key, router prefix + field switcher, admin field selector, shared vs per-field sections, PR breakdown). Present a short summary + the open questions for owner approval. No code until approved. Also ask whether the cron-job.org keep-alive shows 200 in History.
 - **PR #7 merged (5b41d3c) with review pending (YOLO), deployed, verified.** Warm `/auth/me` (bad token) 1.35 s → **~0.41 s** (15 samples 0.39–0.50 s); first hit per PHP worker ~1.3 s (new DB connection). `/up` ~0.11 s, cached `/api/projects` ~0.11 s, bad login 422 0.56 s. `dev` synced with main (0529f19).
 - Outage 2026-12-11/12 cause: Supabase free project auto-paused after 7 days idle; owner restored it. **Owner approved a keep-alive ping**: cron-job.org, daily GET `https://portfolio-api-podn.onrender.com/api/visitors/count` (uncached, read-only DB query; `/up` does not touch the DB), timeout max, failure email on. Owner setting it up — confirm it runs (History shows 200).
 - YOLO: earned via PR #7 if GitHub shows it (github.com/Fable07?tab=achievements).
