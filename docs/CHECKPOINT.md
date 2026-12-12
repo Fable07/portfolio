@@ -4,10 +4,10 @@
 
 ## ▶ Resume here (2026-12-12)
 - **PR #7 merged (5b41d3c) with review pending (YOLO), deployed, verified.** Warm `/auth/me` (bad token) 1.35 s → **~0.41 s** (15 samples 0.39–0.50 s); first hit per PHP worker ~1.3 s (new DB connection). `/up` ~0.11 s, cached `/api/projects` ~0.11 s, bad login 422 0.56 s. `dev` synced with main (0529f19).
-- Outage 2026-12-11/12 cause: Supabase free project auto-paused after 7 days idle; owner restored it. Proposed (owner to decide): free cron (e.g. cron-job.org) hitting `/api/visitors/count` every few days — `/up` does not touch the DB.
+- Outage 2026-12-11/12 cause: Supabase free project auto-paused after 7 days idle; owner restored it. **Owner approved a keep-alive ping**: cron-job.org, daily GET `https://portfolio-api-podn.onrender.com/api/visitors/count` (uncached, read-only DB query; `/up` does not touch the DB), timeout max, failure email on. Owner setting it up — confirm it runs (History shows 200).
 - Pull Shark: 4 merged PRs (#1, #3, #5, #7). YOLO: check github.com/Fable07?tab=achievements.
 - **Next:** roadmap step 2 — direct browser → Cloudinary signed uploads (images 10 MB, videos 100 MB). Then 3-in-1 portfolio design (PLAN.md §10).
-- Working tree: `backend/app/Http/Controllers/ProjectController.php` has an editor reformat (`fn($query)`), not part of any work; asked owner whether to discard.
+- Editor reformat in ProjectController.php discarded (owner OK). Owner's editor reformats PHP on save (`fn ($q)` → `fn($q)`, against Pint) — watch for it.
 
 ## Previous resume block (2026-12-11)
 - **🔴 Live API is DOWN (found 2026-12-11).** `/up` and `/api/auth/me` on Render return 503 after ~420 s, or nothing within 60 s. Vercel frontend still serves (200). Not caused by PR #7 (unmerged). **First job next session:** owner checks the Render dashboard (service status Suspended/Failed/Live, Events = last deploy, Logs = last 20–30 lines) and Supabase (paused after inactivity? → Restore project). Then fix, re-test `/up`, `/api/projects`, login.
