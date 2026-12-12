@@ -1,9 +1,17 @@
 # Checkpoint
 
-`Last updated: 2026-12-11 · Current phase: LIVE API DOWN → diagnose Render first`
+`Last updated: 2026-12-12 · Current phase: PR #7 merged + verified → next: direct Cloudinary uploads`
 
-## ▶ Resume here (2026-12-11)
+## ▶ Resume here (2026-12-12)
+- **PR #7 merged (5b41d3c) with review pending (YOLO), deployed, verified.** Warm `/auth/me` (bad token) 1.35 s → **~0.41 s** (15 samples 0.39–0.50 s); first hit per PHP worker ~1.3 s (new DB connection). `/up` ~0.11 s, cached `/api/projects` ~0.11 s, bad login 422 0.56 s. `dev` synced with main (0529f19).
+- Outage 2026-12-11/12 cause: Supabase free project auto-paused after 7 days idle; owner restored it. Proposed (owner to decide): free cron (e.g. cron-job.org) hitting `/api/visitors/count` every few days — `/up` does not touch the DB.
+- Pull Shark: 4 merged PRs (#1, #3, #5, #7). YOLO: check github.com/Fable07?tab=achievements.
+- **Next:** roadmap step 2 — direct browser → Cloudinary signed uploads (images 10 MB, videos 100 MB). Then 3-in-1 portfolio design (PLAN.md §10).
+- Working tree: `backend/app/Http/Controllers/ProjectController.php` has an editor reformat (`fn($query)`), not part of any work; asked owner whether to discard.
+
+## Previous resume block (2026-12-11)
 - **🔴 Live API is DOWN (found 2026-12-11).** `/up` and `/api/auth/me` on Render return 503 after ~420 s, or nothing within 60 s. Vercel frontend still serves (200). Not caused by PR #7 (unmerged). **First job next session:** owner checks the Render dashboard (service status Suspended/Failed/Live, Events = last deploy, Logs = last 20–30 lines) and Supabase (paused after inactivity? → Restore project). Then fix, re-test `/up`, `/api/projects`, login.
+- **Update 2026-12-12:** owner added a collaborator and requested their review on PR #7 → YOLO is set up: merge #7 while that review is still pending (don't let them approve first). Still hold the merge until the API is back up. API re-probed 2026-12-12: still no response in 90 s; Vercel 200.
 - **GitHub state (2026-12-11):** issue #6 "Admin panel and login are slow" open; PR #7 `dev`→`main` "perf(api): cut database round trips…" open (body OK, `Closes #6`, mergeable_state "unstable" = CI blocked by Actions billing lock). **No reviewer requested**: owner has no accepted collaborator yet, so the Reviewers list is empty (an author can't request their own review). YOLO needs another real GitHub account as an accepted collaborator (Settings → Collaborators → Add people → they accept at github.com/Fable07/portfolio/invitations); otherwise merge #7 without it and try YOLO on a later PR. Hold the merge until the API is back up (a merge triggers a Render deploy).
 - After the merge: sync dev (`git pull origin main` + push) and re-measure the live API (pre-fix numbers in "Next steps" below; the 2026-12-11 baseline attempt failed because the API is down).
 
@@ -93,6 +101,8 @@ Free tier notes: Render sleeps after 15 min idle (~30–60 s cold start); Vercel
 Tell Claude: **"Winky dinky"** (resume phrase, defined in CLAUDE.md) The root `CLAUDE.md` auto-loads this instruction at session start.
 
 ## Session log
+
+- **2026-12-12** — Collaborator added + reviewer requested on PR #7 (YOLO ready). Outage root cause: **Supabase free project paused after 7 days of inactivity** → API hung on DB calls. Owner restored it; API back without a redeploy (/up 200 0.12 s, /api/projects 200 1.28 s, login bad creds 422, auth/me bad token 401 0.69 s). PR #7 merged + deployed; /auth/me 1.35 s → 0.41 s. Consider a weekly DB-touching ping to stop future pauses.
 
 - **2026-12-11** — Owner opened issue #6 + PR #7 (admin speed fix); not merged, no reviewer (no collaborator yet). Found the live Render API down (503 / timeouts); Vercel OK. Diagnosis pending owner's Render/Supabase dashboard check.
 
