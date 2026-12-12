@@ -1,4 +1,4 @@
-import { http, upload } from './client'
+import { ApiError, http, upload, uploadExternal } from './client'
 
 /**
  * Standard endpoints for a Laravel resource controller.
@@ -48,11 +48,38 @@ export const resumeApi = {
  * collection: 'projects' | 'certifications' | 'hobbies' | 'resume'
  */
 export const mediaApi = {
-  upload(file, collection, { onProgress, signal } = {}) {
+  /**
+   * Upload a file and get its media item back.
+   * With Cloudinary the file goes straight from the browser to Cloudinary (the API only
+   * signs the upload, then verifies it), so large videos never pass through the API server.
+   * Otherwise (local driver) the file is posted to the API.
+   */
+  async upload(file, collection, { onProgress, signal } = {}) {
+    const ticket = await http.post('/media/sign', { collection, name: file.name, size: file.size })
+    throwIfCancelled(signal)
+
+    if (!ticket.direct) {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('collection', collection)
+      return upload('/media', form, { onProgress, signal })
+    }
+
     const form = new FormData()
+    Object.entries(ticket.fields).forEach(([name, value]) => form.append(name, value))
     form.append('file', file)
-    form.append('collection', collection)
-    return upload('/media', form, { onProgress, signal })
+    const stored = await uploadExternal(ticket.upload_url, form, {
+      // Keep the bar short of 100% until the API has verified the upload
+      onProgress: (percent) => onProgress?.(Math.min(percent, 99)),
+      signal,
+    })
+
+    return http.post('/media/register', {
+      collection,
+      kind: ticket.kind,
+      public_id: stored.public_id,
+      name: file.name,
+    })
   },
   /** YouTube / Vimeo link → embed item (nothing is stored) */
   embed: (url) => http.post('/media/embed', { url }),
@@ -63,6 +90,10 @@ export const mediaApi = {
       key: item.key,
       resource_type: item.resource_type ?? null,
     }),
+}
+
+function throwIfCancelled(signal) {
+  if (signal?.aborted) throw new ApiError('Upload cancelled.', { status: 0 })
 }
 
 /**

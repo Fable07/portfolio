@@ -183,7 +183,7 @@
         collection="certifications"
         label="Badge image or certificate PDF"
         accept="image/*,application/pdf"
-        hint="Images up to 5 MB · PDF up to 10 MB (page 1 becomes the preview)"
+        hint="Images up to 10 MB · PDF up to 10 MB (page 1 becomes the preview)"
         :error="fieldError('badge')"
       />
       <FormField
