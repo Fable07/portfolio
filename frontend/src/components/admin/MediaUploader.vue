@@ -8,7 +8,8 @@
     <MediaUploader v-model="form.badge" collection="certifications" accept="image/*" label="Badge" />
 
   How it works:
-   1. Files upload immediately to POST /api/media and come back as media items (JSON).
+   1. Files upload immediately (straight to Cloudinary, signed by the API — see mediaApi.upload)
+      and come back as media items (JSON).
    2. Items are added to v-model; the JSON is saved with the content when you press Save.
    3. YouTube/Vimeo links become "embed" items (no file stored).
    4. Removing a file uploaded in this form deletes it right away (via the media session);
@@ -213,7 +214,7 @@ const props = defineProps({
   allowEmbed: { type: Boolean, default: false },
   accept: { type: String, default: 'image/*' },
   label: { type: String, default: 'Media' },
-  hint: { type: String, default: 'JPG, PNG, WebP or GIF — up to 5 MB' },
+  hint: { type: String, default: 'JPG, PNG, WebP or GIF — up to 10 MB' },
   /** Server validation message for this field (e.g. media.0.embed_url) */
   error: { type: String, default: '' },
 })

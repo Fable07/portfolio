@@ -228,7 +228,7 @@
         multiple
         allow-embed
         accept="image/*,video/mp4,video/webm,video/quicktime,application/pdf"
-        hint="Images up to 5 MB · MP4/WebM/MOV videos up to 20 MB · PDFs up to 10 MB · first image = cover"
+        hint="Images up to 10 MB · MP4/WebM/MOV videos up to 100 MB · PDFs up to 10 MB · first image = cover"
         :error="fieldError('media')"
       />
 

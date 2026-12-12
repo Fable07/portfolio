@@ -1,8 +1,22 @@
 # Checkpoint
 
-`Last updated: 2026-09-30 · Current phase: LIVE → content cleanup + optional features`
+`Last updated: 2026-12-12 · Current phase: direct Cloudinary uploads on dev → owner opens issue + PR`
 
-## ▶ Resume here (2026-09-30)
+## ▶ Resume here (2026-12-12)
+- **PR #7 merged (5b41d3c) with review pending (YOLO), deployed, verified.** Warm `/auth/me` (bad token) 1.35 s → **~0.41 s** (15 samples 0.39–0.50 s); first hit per PHP worker ~1.3 s (new DB connection). `/up` ~0.11 s, cached `/api/projects` ~0.11 s, bad login 422 0.56 s. `dev` synced with main (0529f19).
+- Outage 2026-12-11/12 cause: Supabase free project auto-paused after 7 days idle; owner restored it. **Owner approved a keep-alive ping**: cron-job.org, daily GET `https://portfolio-api-podn.onrender.com/api/visitors/count` (uncached, read-only DB query; `/up` does not touch the DB), timeout max, failure email on. Owner setting it up — confirm it runs (History shows 200).
+- Pull Shark: 4 merged PRs (#1, #3, #5, #7). YOLO: check github.com/Fable07?tab=achievements.
+- **Direct Cloudinary uploads — done on `dev`, PR not yet opened.** Flow: `POST /api/media/sign` {collection,name,size} → ticket (signed params incl. `allowed_formats`, image `c_limit` cap; secret never sent) → browser XHR posts the file to `api.cloudinary.com` → `POST /api/media/register` {collection,kind,public_id,name} → API reads the asset via Cloudinary Admin API, checks folder/format/size (deletes + 422 on violation), returns the media item. Local driver: sign returns `{direct:false}` → old `POST /api/media` path. Limits: images/PDF 10 MB, video 100 MB (config defaults; Render must NOT set MEDIA_MAX_* lower). CSP connect-src += api.cloudinary.com. Tests: backend 65 (+11 DirectUploadTest), frontend 49 (+3 mediaApi.spec). Verified against real Cloudinary from local (sign→upload→register→delete OK; wrong format rejected by Cloudinary).
+- **Next:** owner opens issue + PR (text given in chat), merges; Vercel + Render both redeploy. Then test on the live admin: upload a >24 MB video to a hobby/project. Then 3-in-1 portfolio design (PLAN.md §10).
+- Editor reformat in ProjectController.php discarded (owner OK). Owner's editor reformats PHP on save (`fn ($q)` → `fn($q)`, against Pint) — watch for it.
+
+## Previous resume block (2026-12-11)
+- **🔴 Live API is DOWN (found 2026-12-11).** `/up` and `/api/auth/me` on Render return 503 after ~420 s, or nothing within 60 s. Vercel frontend still serves (200). Not caused by PR #7 (unmerged). **First job next session:** owner checks the Render dashboard (service status Suspended/Failed/Live, Events = last deploy, Logs = last 20–30 lines) and Supabase (paused after inactivity? → Restore project). Then fix, re-test `/up`, `/api/projects`, login.
+- **Update 2026-12-12:** owner added a collaborator and requested their review on PR #7 → YOLO is set up: merge #7 while that review is still pending (don't let them approve first). Still hold the merge until the API is back up. API re-probed 2026-12-12: still no response in 90 s; Vercel 200.
+- **GitHub state (2026-12-11):** issue #6 "Admin panel and login are slow" open; PR #7 `dev`→`main` "perf(api): cut database round trips…" open (body OK, `Closes #6`, mergeable_state "unstable" = CI blocked by Actions billing lock). **No reviewer requested**: owner has no accepted collaborator yet, so the Reviewers list is empty (an author can't request their own review). YOLO needs another real GitHub account as an accepted collaborator (Settings → Collaborators → Add people → they accept at github.com/Fable07/portfolio/invitations); otherwise merge #7 without it and try YOLO on a later PR. Hold the merge until the API is back up (a merge triggers a Render deploy).
+- After the merge: sync dev (`git pull origin main` + push) and re-measure the live API (pre-fix numbers in "Next steps" below; the 2026-12-11 baseline attempt failed because the API is down).
+
+## Previous resume block (2026-09-30)
 - **Site LIVE**: frontend on Vercel (production = `main`), API https://portfolio-api-podn.onrender.com. `FRONTEND_URLS` on Render set to the Vercel origin + localhost.
 - Release flow (owner decision 2026-09-30): work on `dev` → `git push origin dev` → GitHub PR `dev` → `main` (Create a merge commit, owner merges manually) → sync: `git pull origin main` on dev + `git push origin dev`. Do not use `git push origin dev:main` any more (main gets merge commits that dev lacks until synced).
 - Render auto-deploy switched to **On Commit** (dashboard + render.yaml, 7416a4c) because GitHub Actions is billing-locked. Revert to `checksPass` in both places once Actions runs again.
@@ -88,6 +102,12 @@ Free tier notes: Render sleeps after 15 min idle (~30–60 s cold start); Vercel
 Tell Claude: **"Winky dinky"** (resume phrase, defined in CLAUDE.md) The root `CLAUDE.md` auto-loads this instruction at session start.
 
 ## Session log
+
+- **2026-12-12** — Direct browser → Cloudinary uploads built on dev (sign/register endpoints, 10 MB images / 100 MB videos), real-Cloudinary check passed.
+
+- **2026-12-12** — Collaborator added + reviewer requested on PR #7 (YOLO ready). Outage root cause: **Supabase free project paused after 7 days of inactivity** → API hung on DB calls. Owner restored it; API back without a redeploy (/up 200 0.12 s, /api/projects 200 1.28 s, login bad creds 422, auth/me bad token 401 0.69 s). PR #7 merged + deployed; /auth/me 1.35 s → 0.41 s. Consider a weekly DB-touching ping to stop future pauses.
+
+- **2026-12-11** — Owner opened issue #6 + PR #7 (admin speed fix); not merged, no reviewer (no collaborator yet). Found the live Render API down (503 / timeouts); Vercel OK. Diagnosis pending owner's Render/Supabase dashboard check.
 
 - **2026-09-28** — Phase 0 complete: reviewed both `frontend/` and `backend/` folders; confirmed Supabase Postgres + in-memory SQLite tests; security scan identified S1–S8; baseline QA all green; wrote `docs/PLAN.md` and root `CLAUDE.md`.
 - **2026-09-28** — Phase 1 complete: monorepo merge done (both histories preserved, 36 commits), root CI workflows added, docker-compose moved to root, Laravel scaffolding removed, security S2/S4/S6 applied, render.yaml Blueprint added, QA all green, Phase 1 documentation and unified deployment runbook created. Ready for push to GitHub and Phases 4–5 deployment.

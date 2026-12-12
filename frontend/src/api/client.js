@@ -60,20 +60,16 @@ export async function request(method, path, body, { keepalive = false } = {}) {
 }
 
 /**
- * Upload a file (multipart/form-data) with progress reporting.
+ * POST multipart/form-data with progress reporting.
  * Uses XMLHttpRequest because fetch() can't report upload progress.
- *
- * @param {string} path
- * @param {FormData} formData
- * @param {{ onProgress?: (percent: number) => void, signal?: AbortSignal }} options
+ * Resolves with { status, data } for any response; rejects only on network error / abort.
  */
-export function upload(path, formData, { onProgress, signal } = {}) {
+function postForm(url, formData, { onProgress, signal, headers = {} } = {}) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new ApiError('Upload cancelled.', { status: 0 }))
     const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${BASE_URL}${path}`)
-    xhr.setRequestHeader('Accept', 'application/json')
-    const token = getToken()
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.open('POST', url)
+    Object.entries(headers).forEach(([name, value]) => xhr.setRequestHeader(name, value))
 
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100))
@@ -85,13 +81,7 @@ export function upload(path, formData, { onProgress, signal } = {}) {
       } catch {
         // non-JSON error page (e.g. PHP upload limit exceeded)
       }
-      if (xhr.status >= 200 && xhr.status < 300) return resolve(data)
-      if (xhr.status === 401 && token) onUnauthorized()
-      const message =
-        xhr.status === 413
-          ? 'File is too large for the server.'
-          : data?.errors?.file?.[0] || data?.message || `Upload failed (${xhr.status})`
-      reject(new ApiError(message, { status: xhr.status, errors: data?.errors }))
+      resolve({ status: xhr.status, data })
     }
     xhr.onerror = () => reject(new ApiError('Upload failed — cannot reach the server.'))
     xhr.onabort = () => reject(new ApiError('Upload cancelled.', { status: 0 }))
@@ -99,6 +89,45 @@ export function upload(path, formData, { onProgress, signal } = {}) {
 
     xhr.send(formData)
   })
+}
+
+/**
+ * Upload a file to this API (multipart/form-data) with progress reporting.
+ *
+ * @param {string} path
+ * @param {FormData} formData
+ * @param {{ onProgress?: (percent: number) => void, signal?: AbortSignal }} options
+ */
+export async function upload(path, formData, { onProgress, signal } = {}) {
+  const headers = { Accept: 'application/json' }
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  const { status, data } = await postForm(`${BASE_URL}${path}`, formData, {
+    onProgress,
+    signal,
+    headers,
+  })
+  if (status >= 200 && status < 300) return data
+  if (status === 401 && token) onUnauthorized()
+  const message =
+    status === 413
+      ? 'File is too large for the server.'
+      : data?.errors?.file?.[0] || data?.message || `Upload failed (${status})`
+  throw new ApiError(message, { status, errors: data?.errors })
+}
+
+/**
+ * Upload a file straight to a storage provider (e.g. Cloudinary) using a signed
+ * ticket from the API. No API token is sent — the signature is the authorization.
+ *
+ * @param {string} url       ticket.upload_url
+ * @param {FormData} formData  ticket.fields + the file
+ */
+export async function uploadExternal(url, formData, { onProgress, signal } = {}) {
+  const { status, data } = await postForm(url, formData, { onProgress, signal })
+  if (status >= 200 && status < 300) return data
+  throw new ApiError(data?.error?.message || `Upload failed (${status})`, { status })
 }
 
 export const http = {

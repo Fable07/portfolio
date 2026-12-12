@@ -38,14 +38,17 @@ return [
 
     /*
     | File kinds: accepted extensions and max size in kilobytes.
-    | Keep video max below PHP's upload_max_filesize (24M in docker/php.ini).
+    | Defaults match Cloudinary's free-plan per-file caps (images/PDFs 10 MB, videos 100 MB).
+    | With the Cloudinary driver the browser uploads directly (POST /api/media/sign), so
+    | these are the real limits. With the local driver files pass through PHP, which caps
+    | them at upload_max_filesize (24M in docker/php.ini).
     | SVG is intentionally not allowed — it can carry scripts.
     | MOV (phone clips) is served as MP4 by Cloudinary; with the local driver only
     | browsers that support QuickTime can play it.
     */
     'kinds' => [
-        'image' => ['mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp'], 'max_kb' => (int) env('MEDIA_MAX_IMAGE_KB', 5120)],
-        'video' => ['mimes' => ['mp4', 'webm', 'mov'], 'max_kb' => (int) env('MEDIA_MAX_VIDEO_KB', 20480)],
+        'image' => ['mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp'], 'max_kb' => (int) env('MEDIA_MAX_IMAGE_KB', 10240)],
+        'video' => ['mimes' => ['mp4', 'webm', 'mov'], 'max_kb' => (int) env('MEDIA_MAX_VIDEO_KB', 102400)],
         'document' => ['mimes' => ['pdf'], 'max_kb' => (int) env('MEDIA_MAX_DOCUMENT_KB', 10240)],
     ],
 

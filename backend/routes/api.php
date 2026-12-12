@@ -60,6 +60,8 @@ Route::middleware(['auth:sanctum', FlushPublicCache::class])->group(function () 
 
     // Media uploads (files go to the media driver; content stores the returned JSON)
     Route::post('/media', [MediaController::class, 'store'])->middleware('throttle:60,1');
+    Route::post('/media/sign', [MediaController::class, 'sign'])->middleware('throttle:60,1');
+    Route::post('/media/register', [MediaController::class, 'register'])->middleware('throttle:60,1');
     Route::post('/media/embed', [MediaController::class, 'embed']);
     Route::delete('/media', [MediaController::class, 'destroy']);
 

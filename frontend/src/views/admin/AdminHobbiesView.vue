@@ -147,7 +147,7 @@
         multiple
         allow-embed
         accept="image/*,video/mp4,video/webm,video/quicktime"
-        hint="Images up to 5 MB · MP4/WebM/MOV clips up to 20 MB · no cover? the first item is used"
+        hint="Images up to 10 MB · MP4/WebM/MOV clips up to 100 MB · no cover? the first item is used"
         :error="fieldError('media')"
       />
 
