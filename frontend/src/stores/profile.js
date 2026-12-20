@@ -4,6 +4,24 @@ import { DEFAULT_AVATAR, defaultProfile } from '@/config/profile'
 import { resolveIcon } from '@/utils/icons'
 import { cloneMedia, previewUrl } from '@/utils/media'
 import { perFieldStore } from './perFieldStore'
+import { FIELDS } from '@/config/fields'
+
+/** Basics + social links: one copy shared by every field (the API saves it to all of them). */
+export const SHARED_PROFILE_KEYS = [
+  'name',
+  'handle',
+  'email',
+  'location',
+  'availability',
+  'avatar',
+  'social_links',
+]
+
+/** The shared part of a profile. */
+export const pickShared = (data) =>
+  Object.fromEntries(
+    SHARED_PROFILE_KEYS.filter((key) => key in data).map((key) => [key, data[key]]),
+  )
 
 /**
  * Profile store — "about the owner" content (name, roles, skills, socials…).
@@ -17,6 +35,8 @@ import { perFieldStore } from './perFieldStore'
  * One store per portfolio field: useProfileStore('network'). No argument = Developer.
  * Until a field's profile is saved, `raw` shows the defaults (for Developer that is what
  * the live site shows; other fields aren't public until saved — see stores/fields.js).
+ * Basics and social links are shared (SHARED_PROFILE_KEYS): saving one field updates them in
+ * the other fields' stores too; roles, about and skills belong to one field.
  */
 export const useProfileStore = perFieldStore('profile', (field) => () => {
   const saved = ref(null) // null until the API returns a saved profile
@@ -84,6 +104,14 @@ export const useProfileStore = perFieldStore('profile', (field) => () => {
   async function save(data) {
     saved.value = await profileApi.update(data, field)
     status.value = 'ready'
+    for (const { key } of FIELDS) {
+      if (key !== field) useProfileStore(key).applyShared(saved.value)
+    }
+  }
+
+  /** Another field saved the shared Basics / links: show them here too (no refetch needed). */
+  function applyShared(data) {
+    if (saved.value) saved.value = { ...saved.value, ...pickShared(data) }
   }
 
   /** Editable deep copy for the admin form */
@@ -104,6 +132,7 @@ export const useProfileStore = perFieldStore('profile', (field) => () => {
     isPublished,
     load,
     save,
+    applyShared,
     setPublished,
     editableCopy,
   }

@@ -11,10 +11,14 @@ use Illuminate\Database\Eloquent\Model;
  * Profile — "about the owner" content shown on the home page, /about, the terminal and the
  * command palette; one row per portfolio field. Edited in /admin/profile.
  * A field other than Developer is public once its profile row exists and is_published is true.
+ * Basics and social links are shared: every row holds the same copy (see SHARED).
  */
 class Profile extends Model
 {
     use HasField, HasMedia;
+
+    /** Columns shared by all fields (Basics + Social links); saving any field updates every row. */
+    public const SHARED = ['name', 'handle', 'email', 'location', 'availability', 'avatar', 'social_links'];
 
     protected $table = 'profile';
 

@@ -129,16 +129,49 @@ class FieldProfileTest extends TestCase
     public function test_a_file_shared_by_two_fields_is_kept_until_no_one_uses_it(): void
     {
         $this->actingAsAdmin();
+        $icon = $this->uploadImage('profile');
+        $skills = fn (?array $media) => ['skill_groups' => [['title' => 'Tools', 'skills' => [['name' => 'Vue', 'icon_media' => $media]]]]];
+        $this->putJson('/api/profile', $this->profile($skills($icon)))->assertOk();
+        // Network skills started as a copy of Developer's: same icon file
+        $this->putJson('/api/profile?field=network', $this->profile($skills($icon)))->assertOk();
+
+        $this->putJson('/api/profile?field=network', $this->profile($skills(null)))->assertOk();
+        Storage::disk('public')->assertExists($icon['key']); // Developer still shows it
+
+        $this->putJson('/api/profile', $this->profile($skills(null)))->assertOk();
+        Storage::disk('public')->assertMissing($icon['key']); // last user gone → deleted
+    }
+
+    public function test_basics_and_social_links_are_shared_but_roles_about_and_skills_are_not(): void
+    {
+        $this->actingAsAdmin();
         $avatar = $this->uploadImage('profile');
-        $this->putJson('/api/profile', $this->profile(['avatar' => $avatar]))->assertOk();
-        // Network profile started as a copy of Developer: same avatar file
-        $this->putJson('/api/profile?field=network', $this->profile(['avatar' => $avatar]))->assertOk();
+        $this->putJson('/api/profile', $this->profile([
+            'email' => 'old@example.com', 'avatar' => $avatar, 'about' => ['I build web apps.'],
+        ]))->assertOk();
+        $this->putJson('/api/profile?field=network', $this->profile([
+            'email' => 'old@example.com', 'avatar' => $avatar, 'roles' => ['Network Engineer'],
+            'about' => ['I build networks.'],
+        ]))->assertOk();
 
-        $this->putJson('/api/profile?field=network', $this->profile(['avatar' => null]))->assertOk();
-        Storage::disk('public')->assertExists($avatar['key']); // Developer still shows it
+        // Changing Basics or links on Network changes them for Developer too
+        $this->putJson('/api/profile?field=network', $this->profile([
+            'name' => 'Jeff Caragay', 'email' => 'new@example.com', 'location' => 'Bataan', 'avatar' => null,
+            'social_links' => [['label' => 'GitHub', 'href' => 'https://github.com/example']],
+            'roles' => ['Network Engineer'], 'about' => ['I build networks.'],
+        ]))->assertOk();
+        $this->actAsVisitor();
 
-        $this->putJson('/api/profile', $this->profile(['avatar' => null]))->assertOk();
-        Storage::disk('public')->assertMissing($avatar['key']); // last user gone → deleted
+        $this->getJson('/api/profile')
+            ->assertJsonPath('name', 'Jeff Caragay')
+            ->assertJsonPath('email', 'new@example.com')
+            ->assertJsonPath('location', 'Bataan')
+            ->assertJsonPath('avatar', null)
+            ->assertJsonPath('social_links.0.label', 'GitHub')
+            ->assertJsonPath('roles.0', 'Developer') // own roles and about kept
+            ->assertJsonPath('about.0', 'I build web apps.');
+        $this->getJson('/api/profile?field=network')->assertJsonPath('about.0', 'I build networks.');
+        Storage::disk('public')->assertMissing($avatar['key']); // removed photo: no field uses it now
     }
 
     public function test_deleting_a_copied_project_keeps_the_shared_gallery(): void

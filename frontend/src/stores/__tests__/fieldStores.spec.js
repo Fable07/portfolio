@@ -117,6 +117,34 @@ describe('hiding a field', () => {
   })
 })
 
+describe('shared basics and social links', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('saving one field updates the shared part in the others, not their roles', async () => {
+    api.profileApi.get
+      .mockResolvedValueOnce({ name: 'J', email: 'old@x.com', roles: ['Developer'] })
+      .mockResolvedValueOnce({ name: 'J', email: 'old@x.com', roles: ['Network Engineer'] })
+    const developer = useProfileStore()
+    const network = useProfileStore('network')
+    await developer.load()
+    await network.load()
+
+    await network.save({
+      name: 'Jeff',
+      email: 'new@x.com',
+      social_links: [{ label: 'GitHub', href: 'https://github.com/x' }],
+      roles: ['Network Engineer'],
+    })
+
+    expect(developer.raw).toMatchObject({ name: 'Jeff', email: 'new@x.com', roles: ['Developer'] })
+    expect(developer.raw.social_links).toHaveLength(1)
+    expect(useProfileStore('iot').isCustomized).toBe(false) // never saved: stays unsaved
+  })
+})
+
 describe('moving an item to another field', () => {
   beforeEach(() => {
     setActivePinia(createPinia())

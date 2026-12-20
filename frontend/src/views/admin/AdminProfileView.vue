@@ -2,6 +2,7 @@
   AdminProfileView — /admin/profile
   Edit everything "about you" shown across the site: name, availability badge, rotating
   roles, about paragraphs, photo, skill groups (with icons) and social links.
+  Basics and social links are shared by every field; roles, about and skills are per field.
 
   • Starts from the saved profile — or the defaults in src/config/profile.js the first time.
   • One Save button stores the whole profile (PUT /api/profile).
@@ -11,7 +12,7 @@
   <section>
     <AdminPageHeader
       title="Profile"
-      description="Your name, photo, skills and links — shown on the home page, About, the terminal and search."
+      description="Your name, photo, skills and links — shown on the home page, About, the terminal and search. Basics and social links are shared by all fields."
     >
       <span v-if="isDirty" class="text-xs text-amber-300">Unsaved changes</span>
       <button type="button" class="btn-secondary" :disabled="!isDirty || saving" @click="resetForm">
@@ -41,13 +42,14 @@
     >
       <p class="m-0">
         <strong>{{ fieldLabel }} isn't public yet.</strong> Saving this profile publishes the
-        {{ fieldLabel }} pages. Start from:
+        {{ fieldLabel }} pages. Your basics and social links are shared, so they're already filled
+        in. Start roles, about and skills from:
       </p>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn-secondary" @click="copyDeveloperProfile">
           💻 My Developer profile
         </button>
-        <button type="button" class="btn-ghost" @click="startBlank">Blank (name only)</button>
+        <button type="button" class="btn-ghost" @click="startBlank">Blank</button>
       </div>
     </div>
     <!-- Show / hide a saved field (Developer is the main site and is always public) -->
@@ -92,7 +94,12 @@
       <!-- ── Basics ── -->
       <fieldset class="m-0 grid content-start gap-4 rounded-2xl border border-line bg-card p-5">
         <legend class="sr-only">Basics</legend>
-        <h2 class="m-0 text-base font-bold text-heading">Basics</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="m-0 text-base font-bold text-heading">Basics</h2>
+          <span :class="scopeBadge" title="Changing these updates every field">
+            Shared · all fields
+          </span>
+        </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
           <FormField
@@ -188,7 +195,10 @@
       <fieldset class="m-0 grid content-start gap-5 rounded-2xl border border-line bg-card p-5">
         <legend class="sr-only">Roles and about</legend>
         <div>
-          <h2 class="m-0 text-base font-bold text-heading">Roles</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="m-0 text-base font-bold text-heading">Roles</h2>
+            <span :class="scopeBadge">{{ fieldLabel }} only</span>
+          </div>
           <p class="m-0 mt-1 mb-3 text-xs">Typed one after another under your name.</p>
           <StringListEditor
             v-model="form.roles"
@@ -199,7 +209,10 @@
           />
         </div>
         <div>
-          <h2 class="m-0 text-base font-bold text-heading">About</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="m-0 text-base font-bold text-heading">About</h2>
+            <span :class="scopeBadge">{{ fieldLabel }} only</span>
+          </div>
           <p class="m-0 mt-1 mb-3 text-xs">The first paragraph also appears on the home page.</p>
           <StringListEditor
             v-model="form.about"
@@ -218,7 +231,10 @@
         <legend class="sr-only">Skills</legend>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="m-0 text-base font-bold text-heading">Skills & tools</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="m-0 text-base font-bold text-heading">Skills & tools</h2>
+              <span :class="scopeBadge">{{ fieldLabel }} only</span>
+            </div>
             <p class="m-0 mt-1 text-xs">
               Groups of skills. Click an icon to pick a built-in one or upload your own.
             </p>
@@ -329,7 +345,12 @@
         <legend class="sr-only">Social links</legend>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="m-0 text-base font-bold text-heading">Social links</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="m-0 text-base font-bold text-heading">Social links</h2>
+              <span :class="scopeBadge" title="Changing these updates every field">
+                Shared · all fields
+              </span>
+            </div>
             <p class="m-0 mt-1 text-xs">Web links (https://) or email (mailto:you@example.com).</p>
           </div>
           <button
@@ -410,7 +431,7 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import { findFieldError, flattenErrors } from '@/composables/useCrudEditor'
 import { provideMediaSession } from '@/composables/useMediaSession'
 import { useDirtyState, useUnsavedChangesGuard } from '@/composables/useUnsavedChanges'
-import { useProfileStore } from '@/stores/profile'
+import { pickShared, useProfileStore } from '@/stores/profile'
 import { useAdminFieldStore } from '@/stores/adminField'
 import { useFieldsStore } from '@/stores/fields'
 import { DEFAULT_FIELD, fieldInfo } from '@/config/fields'
@@ -421,6 +442,9 @@ const field = useAdminFieldStore().field // fixed: the page is re-created on a f
 const fieldLabel = fieldInfo(field).label
 const isDeveloper = field === DEFAULT_FIELD
 const store = useProfileStore(field)
+const developer = useProfileStore(DEFAULT_FIELD)
+const scopeBadge =
+  'rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-muted whitespace-nowrap'
 const toast = useToastStore()
 const session = provideMediaSession()
 
@@ -435,10 +459,17 @@ useUnsavedChangesGuard(isDirty)
 /* ── Loading / resetting ── */
 function resetForm() {
   session.discardAll()
-  form.value = normalize(store.editableCopy())
+  form.value = normalize(startingCopy())
   errors.value = {}
   formError.value = ''
   snapshot()
+}
+
+/** The saved profile; a field never saved yet takes the shared Basics / links from Developer. */
+function startingCopy() {
+  const copy = store.editableCopy()
+  if (isDeveloper || store.isCustomized) return copy
+  return { ...copy, ...pickShared(developer.editableCopy()) }
 }
 
 /** Make sure every list exists so the editors can bind to it */
@@ -468,7 +499,7 @@ function normalize(data) {
 }
 
 onMounted(async () => {
-  await store.load()
+  await Promise.all([store.load(), isDeveloper ? null : developer.load()])
   resetForm()
 })
 onBeforeUnmount(() => session.discardAll())
@@ -493,14 +524,14 @@ async function setPublished(isPublished) {
 
 /* ── New field: start from the Developer profile or from scratch ── */
 async function copyDeveloperProfile() {
-  const developer = useProfileStore(DEFAULT_FIELD)
   await developer.load()
   // Same photo and icon files (not re-uploaded): the API keeps a file while any field uses it
   form.value = normalize(developer.editableCopy())
 }
 
+/** Empty roles, about and skills; the shared Basics / links stay. */
 function startBlank() {
-  form.value = normalize({ name: form.value.name })
+  form.value = normalize(pickShared(form.value))
 }
 
 /* ── Editing helpers ── */
