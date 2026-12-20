@@ -85,6 +85,8 @@
           </button>
         </div>
 
+        <FieldSwitcher variant="list" @navigate="close" />
+
         <nav aria-label="Main">
           <NavLinks @navigate="close" />
         </nav>
@@ -110,6 +112,7 @@ import { nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { onKeyStroke, useScrollLock } from '@vueuse/core'
 import { useFocusTrap } from '@vueuse/integrations/useFocusTrap'
+import FieldSwitcher from './FieldSwitcher.vue'
 import NavLinks from './NavLinks.vue'
 import SearchButton from './SearchButton.vue'
 import ThemeToggle from './ThemeToggle.vue'

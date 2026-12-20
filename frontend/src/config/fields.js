@@ -10,11 +10,12 @@
  * A field other than Developer is public only once its profile is saved (GET /api/fields).
  */
 export const FIELDS = [
-  { key: 'developer', label: 'Developer', icon: '💻' },
-  { key: 'network', label: 'Network', icon: '🌐' },
-  { key: 'security', label: 'Security', icon: '🛡️' },
-  { key: 'iot', label: 'IoT', icon: '📡' },
+  { key: 'developer', label: 'Developer', icon: '💻', description: 'Software development' },
+  { key: 'network', label: 'Network', icon: '🌐', description: 'Networking' },
+  { key: 'security', label: 'Security', icon: '🛡️', description: 'Cybersecurity' },
+  { key: 'iot', label: 'IoT', icon: '📡', description: 'Internet of Things' },
 ]
+// Each field also has an accent colour: [data-field] in src/styles/main.css
 
 export const DEFAULT_FIELD = 'developer'
 
@@ -45,4 +46,14 @@ export function withField(path, field, params = {}) {
   if (field && field !== DEFAULT_FIELD) query.set('field', field)
   const text = query.toString()
   return text ? `${path}?${text}` : path
+}
+
+/**
+ * The page to open when switching field from `routeName`: the same kind of page, except a
+ * project's page (it belongs to one field) → the project list, and 404 → the field's home.
+ */
+export function switchTargetPage(routeName) {
+  if (routeName === 'project-detail') return 'projects'
+  if (!routeName || routeName === 'not-found') return 'profile'
+  return routeName
 }

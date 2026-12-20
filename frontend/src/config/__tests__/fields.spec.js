@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_FIELD, FIELDS, PREFIXED_FIELDS, fieldParam, isField, withField } from '../fields'
+import {
+  DEFAULT_FIELD,
+  FIELDS,
+  PREFIXED_FIELDS,
+  fieldParam,
+  isField,
+  switchTargetPage,
+  withField,
+} from '../fields'
 
 describe('portfolio fields', () => {
   it('match the backend Field enum', () => {
@@ -28,5 +36,13 @@ describe('portfolio fields', () => {
     expect(withField('/projects', 'network')).toBe('/projects?field=network')
     expect(withField('/projects', 'developer', { drafts: 1 })).toBe('/projects?drafts=1')
     expect(withField('/projects', 'iot', { drafts: 1 })).toBe('/projects?drafts=1&field=iot')
+  })
+
+  it('switches to the same kind of page in the other field', () => {
+    expect(switchTargetPage('resume')).toBe('resume')
+    expect(switchTargetPage('projects')).toBe('projects')
+    expect(switchTargetPage('project-detail')).toBe('projects') // a project is in one field only
+    expect(switchTargetPage('not-found')).toBe('profile')
+    expect(switchTargetPage(undefined)).toBe('profile')
   })
 })
