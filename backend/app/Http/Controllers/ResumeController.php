@@ -8,15 +8,15 @@ use Illuminate\Http\Request;
 
 class ResumeController extends Controller
 {
-    // GET /api/resume
-    public function show()
+    // GET /api/resume  (?field=network; default developer)
+    public function show(Request $request)
     {
-        $resume = Resume::first();
+        $resume = Resume::forField($this->field($request))->first();
 
         return response()->json($resume ?? ['pdf_url' => null, 'pdf' => null]);
     }
 
-    // PUT /api/resume  { pdf_url } and/or { pdf: MediaItem }
+    // PUT /api/resume?field=network  { pdf_url } and/or { pdf: MediaItem }  (default developer)
     public function update(Request $request)
     {
         $data = $request->validate([
@@ -29,8 +29,7 @@ class ResumeController extends Controller
             $data['pdf'] = null;
         }
 
-        $resume = Resume::first();
-        $resume ? $resume->update($data) : $resume = Resume::create($data);
+        $resume = Resume::updateOrCreate(['field' => $this->field($request)->value], $data);
 
         return response()->json($resume->fresh());
     }

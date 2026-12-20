@@ -2,29 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Field;
 use App\Models\Profile;
 use App\Support\MediaRules;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * ProfileController — the site owner's profile (single record).
+ * ProfileController — the site owner's profile, one record per portfolio field.
  *
- * GET returns null until the profile is saved once from the admin; the frontend then
- * falls back to the defaults in src/config/profile.js.
+ * GET returns null until that field's profile is saved once from the admin; for Developer
+ * the frontend then falls back to the defaults in src/config/profile.js. Other fields are
+ * hidden until their profile is saved (see fields()).
  */
 class ProfileController extends Controller
 {
     /** Built-in icon file names shipped with the frontend, e.g. "vue-js.png" */
     private const ICON_KEY = 'regex:/^[a-z0-9-]+\.(png|svg)$/';
 
-    // GET /api/profile
-    public function show()
+    // GET /api/profile  (?field=network; default developer)
+    public function show(Request $request)
     {
-        return response()->json(Profile::first());
+        return response()->json(Profile::forField($this->field($request))->first());
     }
 
-    // PUT /api/profile  (whole document)
+    // GET /api/fields  → ["developer", "network", …] in menu order
+    // Developer is always live (it has defaults); other fields once their profile is saved.
+    public function fields()
+    {
+        $saved = Profile::query()->pluck('field')->map(fn (Field $field) => $field->value)->all();
+
+        return response()->json(collect(Field::cases())
+            ->filter(fn (Field $field) => $field === Field::DEFAULT || in_array($field->value, $saved, true))
+            ->map(fn (Field $field) => $field->value)
+            ->values());
+    }
+
+    // PUT /api/profile?field=network  (whole document; default developer; saving makes the field live)
     public function update(Request $request)
     {
         $data = $request->validate([
@@ -59,8 +73,7 @@ class ProfileController extends Controller
             'social_links.*.icon' => ['nullable', 'string', 'max:80', self::ICON_KEY],
         ]);
 
-        $profile = Profile::first();
-        $profile ? $profile->update($data) : $profile = Profile::create($data);
+        $profile = Profile::updateOrCreate(['field' => $this->field($request)->value], $data);
 
         return response()->json($profile->fresh());
     }

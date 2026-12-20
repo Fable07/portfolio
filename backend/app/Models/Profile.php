@@ -2,17 +2,19 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasField;
 use App\Models\Concerns\HasMedia;
 use App\Services\Media\MediaItem;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Profile — the single row holding "about the owner" content shown on the home page,
- * /about, the terminal and the command palette. Edited in /admin/profile.
+ * Profile — "about the owner" content shown on the home page, /about, the terminal and the
+ * command palette; one row per portfolio field. Edited in /admin/profile.
+ * A field other than Developer is live (public) once its profile row exists.
  */
 class Profile extends Model
 {
-    use HasMedia;
+    use HasField, HasMedia;
 
     protected $table = 'profile';
 

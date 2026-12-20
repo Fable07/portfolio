@@ -1,11 +1,12 @@
 # Checkpoint
 
-`Last updated: 2026-12-20 · Current phase: 3-in-1 PR 1 live → next PR 2 (profile/resume per field + /api/fields)`
+`Last updated: 2026-12-20 · Current phase: 3-in-1 PR 2 on dev (awaiting PR) → next PR 3 (frontend field-aware stores/router)`
 
 ## ▶ Resume here (2026-12-20)
 - **3-in-1 design APPROVED 2026-12-20: `docs/DESIGN-3IN1.md` (decisions in §8: timeline per field + copy button, hobbies shared, messages tagged by field, accent colour per field, switcher icons+names, launch all 3 fields together).** Row check done (profile 0 rows, resume 1 → unique indexes safe; Developer must count as live with NO saved profile).
 - **PR 1 LIVE: PR #11 merged (3804206), Render auto-migrated, verified 2026-12-20:** `?field=network` MISS 1.15 s → HIT 0.12 s; no field = developer (1 project, field developer); `?field=marketing` 422; `hobbies?field=random1` 200 not cached; resume row is `developer`; site 200. Contents: migration `2026_12_20_000001_add_field_to_content` (field on projects/certifications/timeline/profile/resume, nullable on messages; unique on profile/resume), `App\Enums\Field`, `HasField` trait (scope + fillable + enum cast), `?field=` filter on projects/certifications/timeline (missing = developer, unknown = 422), field on writes (can move items), reorder guard (ids must belong to the field), contact form accepts `field`, CachePublicResponse keys on the field and caches only valid field names. Tests 75 pass (+10 FieldTest). After merge: Render auto-migrates; curl `/api/projects?field=network` twice → X-Cache MISS then HIT.
-- **Next: PR 2** (profile & resume per field + `GET /api/fields`; Developer always listed; shared-media delete guard).
+- **PR 2 built on `dev`, waiting for owner to open issue + PR:** Profile/Resume use HasField; `GET/PUT /api/profile?field=` and `/api/resume?field=` (updateOrCreate per field; resume Developer row = the one the create_resume_table migration inserted); `GET /api/fields` (cached) = developer + fields with a saved profile, in menu order; `MediaReferences` (shared list of media models, used by HasMedia + media:prune) → a file is deleted only when no row uses it. Tests 80 pass (+5 FieldProfileTest). No migration. After merge: curl `/api/fields` → `["developer"]`, `/api/profile?field=network` → `{}`.
+- **Next: PR 3** (frontend: `config/fields.js`, `useField`, per-field stores, `/:field?` router prefix, not-live → 404, project-detail redirect; no visible change).
 
 ## Previous resume block (2026-12-12)
 - **(done 2026-12-20) FIRST THING next session (owner request):** write the 3-in-1 design as `docs/DESIGN-3IN1.md` (schema/`field` column + migrations, API `?field=` + cache key, router prefix + field switcher, admin field selector, shared vs per-field sections, PR breakdown). Present a short summary + the open questions for owner approval. No code until approved. Also ask whether the cron-job.org keep-alive shows 200 in History.
