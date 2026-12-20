@@ -34,6 +34,7 @@ Route::middleware(CachePublicResponse::class)->group(function () {
     Route::get('/hobbies', [HobbyController::class, 'index']);
     Route::get('/timeline', [TimelineController::class, 'index']);
     Route::get('/profile', [ProfileController::class, 'show']);
+    Route::get('/fields', [ProfileController::class, 'fields']); // live portfolio fields (3-in-1)
 });
 
 // Contact form — 5 messages per hour per IP

@@ -2,12 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Certification;
-use App\Models\Hobby;
-use App\Models\Profile;
-use App\Models\Project;
-use App\Models\Resume;
 use App\Services\Media\MediaManager;
+use App\Services\Media\MediaReferences;
 use Illuminate\Console\Command;
 
 /**
@@ -31,16 +27,12 @@ class PruneMedia extends Command
 
     protected $description = 'Delete uploaded files that no content references (dry run unless --force)';
 
-    /** Every model that stores media items (see HasMedia). */
-    private const MODELS = [Project::class, Certification::class, Hobby::class, Profile::class, Resume::class];
-
     public function handle(MediaManager $media): int
     {
         $storage = $media->uploads();
         $provider = $storage->provider();
 
-        $referenced = collect(self::MODELS)
-            ->flatMap(fn (string $model) => $model::all()->flatMap->mediaItems())
+        $referenced = MediaReferences::all()
             ->where('provider', $provider)
             ->pluck('key')
             ->filter()

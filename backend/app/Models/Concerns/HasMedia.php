@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use App\Services\Media\MediaItem;
 use App\Services\Media\MediaManager;
+use App\Services\Media\MediaReferences;
 
 /**
  * HasMedia — for models with media JSON columns.
@@ -14,6 +15,7 @@ use App\Services\Media\MediaManager;
  * Then storage stays tidy automatically:
  *  • updated → files removed from a column are deleted from storage
  *  • deleted → all of the record's files are deleted from storage
+ *  A file another row still uses (e.g. an avatar shared by two fields' profiles) is kept.
  *
  * If media sits deeper inside a column (e.g. icons inside skill groups), override
  * mediaIn($column, $value) to return the flat list of media items for that column.
@@ -34,10 +36,12 @@ trait HasMedia
                     ));
                 }
             }
-            app(MediaManager::class)->deleteMany($removed);
+            app(MediaManager::class)->deleteMany(MediaReferences::unused($removed));
         });
 
-        static::deleted(fn (self $model) => app(MediaManager::class)->deleteMany($model->mediaItems()));
+        static::deleted(fn (self $model) => app(MediaManager::class)->deleteMany(
+            MediaReferences::unused($model->mediaItems())
+        ));
     }
 
     /** Every media item this record currently references, across all its media columns. */
