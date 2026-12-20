@@ -1,19 +1,25 @@
+import { withField } from '@/config/fields'
 import { ApiError, http, upload, uploadExternal } from './client'
 
 /**
  * Standard endpoints for a Laravel resource controller.
- *   list({ drafts: true })   admin only — include unpublished items
+ *   list({ field, drafts })  one portfolio field's items (default developer);
+ *                            drafts: true = admin only, include unpublished items
+ *   create({ field, … })     the item's field travels in the body
  *   update(id, partial)      partial updates are fine, e.g. { is_featured: true }
- *   reorder([3, 1, 2])       save display order
+ *   reorder([3, 1, 2], { field })  save display order (every id must be in that field)
+ * Shared resources (hobbies) simply ignore `field`.
  */
 function resource(name) {
   return {
-    list: ({ drafts = false } = {}) => http.get(`/${name}${drafts ? '?drafts=1' : ''}`),
+    list: ({ drafts = false, field } = {}) =>
+      http.get(withField(`/${name}`, field, drafts ? { drafts: 1 } : {})),
     create: (data) => http.post(`/${name}`, data),
     update: (id, data) => http.put(`/${name}/${id}`, data),
     remove: (id, { keepalive = false } = {}) =>
       http.delete(`/${name}/${id}`, undefined, { keepalive }),
-    reorder: (ids) => http.put(`/${name}/reorder`, { order: ids }),
+    reorder: (ids, { field } = {}) =>
+      http.put(`/${name}/reorder`, field ? { order: ids, field } : { order: ids }),
   }
 }
 
@@ -28,19 +34,25 @@ export const projectsApi = {
   get: (id) => http.get(`/projects/${id}`),
 }
 
-/** Site owner's profile (single record). get() returns {} until saved once. */
+/** Site owner's profile, one per field. get() returns {} until that field's profile is saved. */
 export const profileApi = {
-  get: () => http.get('/profile'),
-  update: (data) => http.put('/profile', data),
+  get: (field) => http.get(withField('/profile', field)),
+  update: (data, field) => http.put(withField('/profile', field), data),
+}
+
+/** Live portfolio fields, e.g. ['developer', 'network'] (see stores/fields.js). */
+export const fieldsApi = {
+  list: () => http.get('/fields'),
 }
 export const certificationsApi = resource('certifications')
 export const hobbiesApi = resource('hobbies')
 export const timelineApi = resource('timeline')
 
+/** Resume, one per field. */
 export const resumeApi = {
-  get: () => http.get('/resume'),
+  get: (field) => http.get(withField('/resume', field)),
   /** @param {{ pdf_url?: string, pdf?: object|null }} data */
-  update: (data) => http.put('/resume', data),
+  update: (data, field) => http.put(withField('/resume', field), data),
 }
 
 /**

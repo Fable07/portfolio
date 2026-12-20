@@ -275,6 +275,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useHead } from '@unhead/vue'
+import { useRouter } from 'vue-router'
 import { projectsApi } from '@/api'
 import { useProjectsStore } from '@/stores/content'
 import { cdnUrl, mediaList, previewUrl, projectCover } from '@/utils/media'
@@ -283,12 +284,16 @@ import MediaLightbox from '@/components/common/MediaLightbox.vue'
 import PageSection from '@/components/common/PageSection.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
+import { useField } from '@/composables/useField'
+import { fieldParam } from '@/config/fields'
 
 const props = defineProps({
   id: { type: String, required: true }, // from the URL, via `props: true` on the route
 })
 
-const store = useProjectsStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const router = useRouter()
+const store = useProjectsStore(field)
 const project = ref(null)
 const loading = ref(true)
 const notFound = ref(false)
@@ -303,6 +308,13 @@ async function load() {
   try {
     await store.load()
     project.value = store.findById(props.id) ?? (await projectsApi.get(props.id))
+    // A project from another field (e.g. /projects/12 for a Network project) → its own URL
+    if (project.value?.field && project.value.field !== field) {
+      router.replace({
+        name: 'project-detail',
+        params: { id: props.id, field: fieldParam(project.value.field) },
+      })
+    }
   } catch (err) {
     project.value = null
     notFound.value = err?.status === 404 || store.status === 'ready'

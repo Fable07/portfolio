@@ -153,8 +153,10 @@ import FormField from '@/components/common/FormField.vue'
 import PageSection from '@/components/common/PageSection.vue'
 import { flattenErrors } from '@/composables/useCrudEditor'
 import { useProfileStore } from '@/stores/profile'
+import { useField } from '@/composables/useField'
 
-const profileStore = useProfileStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const profileStore = useProfileStore(field)
 const profile = computed(() => profileStore.profile)
 
 const blank = { name: '', email: '', subject: '', body: '', website: '' }

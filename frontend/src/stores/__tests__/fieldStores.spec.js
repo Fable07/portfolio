@@ -1,0 +1,105 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+
+vi.mock('@/api', () => {
+  const resource = () => ({
+    list: vi.fn(async () => []),
+    create: vi.fn(async (data) => ({ id: 1, ...data })),
+    update: vi.fn(async (id, data) => ({ id, ...data })),
+    remove: vi.fn(async () => ({})),
+    reorder: vi.fn(async () => ({})),
+  })
+  return {
+    projectsApi: resource(),
+    certificationsApi: resource(),
+    hobbiesApi: resource(),
+    timelineApi: resource(),
+    resumeApi: { get: vi.fn(async () => ({ pdf_url: '/r.pdf' })), update: vi.fn() },
+    profileApi: { get: vi.fn(async () => ({})), update: vi.fn(async (data) => data) },
+    fieldsApi: { list: vi.fn(async () => ['developer', 'network']) },
+  }
+})
+
+const api = await import('@/api')
+const content = await import('../content')
+const { useProfileStore } = await import('../profile')
+const { useFieldsStore } = await import('../fields')
+
+describe('per-field stores', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('keeps one store per field; no argument is Developer', async () => {
+    const developer = content.useProjectsStore()
+    expect(content.useProjectsStore('developer')).toBe(developer)
+    const network = content.useProjectsStore('network')
+    expect(network).not.toBe(developer)
+
+    await developer.load()
+    await network.load()
+    expect(api.projectsApi.list).toHaveBeenCalledWith({ drafts: false, field: 'developer' })
+    expect(api.projectsApi.list).toHaveBeenCalledWith({ drafts: false, field: 'network' })
+  })
+
+  it('shares hobbies across fields', async () => {
+    expect(content.useHobbiesStore('network')).toBe(content.useHobbiesStore())
+    await content.useHobbiesStore('iot').load()
+    expect(api.hobbiesApi.list).toHaveBeenCalledWith({ drafts: false })
+  })
+
+  it('creates and reorders in the store field', async () => {
+    const admin = content.useAdminProjectsStore('security')
+    await admin.create({ title: 'Pentest' })
+    expect(api.projectsApi.create).toHaveBeenCalledWith({ field: 'security', title: 'Pentest' })
+
+    await admin.reorder([2, 1])
+    expect(api.projectsApi.reorder).toHaveBeenCalledWith([2, 1], { field: 'security' })
+  })
+
+  it('an admin change marks only that field public store stale', async () => {
+    const publicNetwork = content.useProjectsStore('network')
+    const publicDeveloper = content.useProjectsStore()
+    await publicNetwork.load()
+    await publicDeveloper.load()
+    vi.clearAllMocks()
+
+    await content.useAdminProjectsStore('network').create({ title: 'VLAN lab' })
+    await publicNetwork.load()
+    await publicDeveloper.load()
+
+    expect(api.projectsApi.list).toHaveBeenCalledTimes(2) // admin refetch + public network
+    expect(api.projectsApi.list).toHaveBeenLastCalledWith({ drafts: false, field: 'network' })
+  })
+
+  it('loads and saves the profile and resume of their field', async () => {
+    await useProfileStore('iot').load()
+    expect(api.profileApi.get).toHaveBeenCalledWith('iot')
+    await useProfileStore('iot').save({ name: 'J' })
+    expect(api.profileApi.update).toHaveBeenCalledWith({ name: 'J' }, 'iot')
+
+    await content.useResumeStore('network').load()
+    expect(api.resumeApi.get).toHaveBeenCalledWith('network')
+    expect(content.useResumeStore('network').pdfUrl).toBe('/r.pdf')
+  })
+})
+
+describe('live fields', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('knows which fields are public', async () => {
+    const fields = useFieldsStore()
+    expect(fields.isLive('developer')).toBe(true)
+    await fields.load()
+    expect(fields.isLive('network')).toBe(true)
+    expect(fields.isLive('iot')).toBe(false)
+  })
+
+  it('treats every field as live when the list cannot be loaded', async () => {
+    api.fieldsApi.list.mockRejectedValueOnce(new Error('offline'))
+    const fields = useFieldsStore()
+    await fields.load()
+    expect(fields.isLive('iot')).toBe(true)
+  })
+})

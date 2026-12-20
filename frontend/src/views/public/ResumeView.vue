@@ -111,9 +111,11 @@ import { useResumeStore, useTimelineStore } from '@/stores/content'
 import PageSection from '@/components/common/PageSection.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
+import { useField } from '@/composables/useField'
 
-const resume = useResumeStore()
-const timeline = useTimelineStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const resume = useResumeStore(field)
+const timeline = useTimelineStore(field)
 
 // If the API is unreachable, fall back to the bundled public/resume.pdf
 const pdfUrl = computed(() => (resume.status === 'error' ? '/resume.pdf' : resume.pdfUrl))

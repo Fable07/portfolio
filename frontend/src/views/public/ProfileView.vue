@@ -168,10 +168,12 @@ import { useTypewriter } from '@/composables/useTypewriter'
 import { useProjectsStore } from '@/stores/content'
 import { useProfileStore } from '@/stores/profile'
 import { cdnUrl } from '@/utils/media'
+import { useField } from '@/composables/useField'
 
 const router = useRouter()
-const profileStore = useProfileStore()
-const projects = useProjectsStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const profileStore = useProfileStore(field)
+const projects = useProjectsStore(field)
 
 const profile = computed(() => profileStore.profile)
 const featured = computed(() => projects.items.filter((project) => project.is_featured).slice(0, 3))
