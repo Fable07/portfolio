@@ -8,7 +8,7 @@ vi.mock('../client', () => ({
 }))
 
 const { http } = await import('../client')
-const { profileApi, projectsApi, resumeApi } = await import('../index')
+const { fieldsApi, profileApi, projectsApi, resumeApi } = await import('../index')
 
 describe('field-aware API calls', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -40,5 +40,10 @@ describe('field-aware API calls', () => {
 
     expect(http.put).toHaveBeenNthCalledWith(1, '/profile?field=network', { name: 'J', roles: [] })
     expect(http.put).toHaveBeenNthCalledWith(2, '/resume?field=security', { pdf_url: '/r.pdf' })
+  })
+
+  it('shows or hides a field', () => {
+    fieldsApi.setPublished('security', false)
+    expect(http.put).toHaveBeenCalledWith('/fields/security', { is_published: false })
   })
 })

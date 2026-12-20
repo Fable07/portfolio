@@ -58,6 +58,7 @@ Route::middleware(['auth:sanctum', FlushPublicCache::class])->group(function () 
 
     // Profile (single record)
     Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/fields/{field}', [ProfileController::class, 'publish']); // show/hide a portfolio field
 
     // Media uploads (files go to the media driver; content stores the returned JSON)
     Route::post('/media', [MediaController::class, 'store'])->middleware('throttle:60,1');

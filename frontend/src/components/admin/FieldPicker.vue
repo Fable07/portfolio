@@ -38,12 +38,12 @@
         <span aria-hidden="true">{{ field.icon }}</span>
         {{ field.label }}
         <span v-if="liveFields && !liveFields.includes(field.key)" class="sr-only">
-          (not public yet)</span
+          (not public)</span
         >
         <span
           v-if="liveFields && !liveFields.includes(field.key)"
           class="size-1.5 rounded-full bg-amber-300"
-          title="Not public yet — save this field's profile to publish it"
+          title="Not public — hidden, or its profile isn't saved yet"
           aria-hidden="true"
         />
       </label>

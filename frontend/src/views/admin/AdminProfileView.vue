@@ -50,6 +50,34 @@
         <button type="button" class="btn-ghost" @click="startBlank">Blank (name only)</button>
       </div>
     </div>
+    <!-- Show / hide a saved field (Developer is the main site and is always public) -->
+    <div
+      v-if="!isDeveloper && store.isCustomized"
+      class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm"
+      :class="
+        store.isPublished
+          ? 'border-line bg-card'
+          : 'border-amber-300/30 bg-amber-300/10 text-amber-100'
+      "
+    >
+      <p class="m-0">
+        <template v-if="store.isPublished">
+          <strong class="text-heading">{{ fieldLabel }} is public.</strong> Visitors can switch to
+          it. Hide it to work on it privately; nothing is deleted.
+        </template>
+        <template v-else>
+          <strong>{{ fieldLabel }} is hidden.</strong> Visitors can't see it or switch to it. Your
+          content is kept and you can keep editing it here.
+        </template>
+      </p>
+      <ToggleSwitch
+        :model-value="store.isPublished"
+        :label="`Show ${fieldLabel} to visitors`"
+        :disabled="publishing"
+        @update:model-value="setPublished"
+      />
+    </div>
+
     <p
       v-if="formError"
       class="m-0 mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300"
@@ -375,6 +403,7 @@ import { VueDraggable } from 'vue-draggable-plus'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import FormField from '@/components/common/FormField.vue'
 import IconPicker from '@/components/admin/IconPicker.vue'
+import ToggleSwitch from '@/components/admin/ToggleSwitch.vue'
 import MediaUploader from '@/components/admin/MediaUploader.vue'
 import StringListEditor from '@/components/admin/StringListEditor.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
@@ -443,6 +472,24 @@ onMounted(async () => {
   resetForm()
 })
 onBeforeUnmount(() => session.discardAll())
+
+/* ── Show / hide this field on the public site ── */
+const publishing = ref(false)
+
+async function setPublished(isPublished) {
+  publishing.value = true
+  try {
+    await store.setPublished(isPublished)
+    useFieldsStore().load({ force: true }) // switcher + "not public" dots
+    toast.success(
+      isPublished ? `${fieldLabel} is public again` : `${fieldLabel} is hidden from visitors`,
+    )
+  } catch (err) {
+    toast.error(err.message || 'Could not change visibility. Try again.')
+  } finally {
+    publishing.value = false
+  }
+}
 
 /* ── New field: start from the Developer profile or from scratch ── */
 async function copyDeveloperProfile() {
