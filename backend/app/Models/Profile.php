@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Profile — "about the owner" content shown on the home page, /about, the terminal and the
  * command palette; one row per portfolio field. Edited in /admin/profile.
- * A field other than Developer is live (public) once its profile row exists.
+ * A field other than Developer is public once its profile row exists and is_published is true.
  */
 class Profile extends Model
 {
@@ -21,9 +21,11 @@ class Profile extends Model
     protected $fillable = [
         'name', 'handle', 'email', 'location', 'availability',
         'roles', 'about', 'avatar', 'skill_groups', 'social_links',
+        'is_published', // set only through PUT /api/fields/{field}, not the profile form
     ];
 
     protected $casts = [
+        'is_published' => 'boolean', // false = field hidden from visitors (never for Developer)
         'roles' => 'array',
         'about' => 'array',
         'avatar' => 'array',

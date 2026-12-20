@@ -47,6 +47,8 @@ export const profileApi = {
 /** Live portfolio fields, e.g. ['developer', 'network'] (see stores/fields.js). */
 export const fieldsApi = {
   list: () => http.get('/fields'),
+  /** Admin: show or hide a field (its profile must be saved; Developer can't be hidden). */
+  setPublished: (field, isPublished) => http.put(`/fields/${field}`, { is_published: isPublished }),
 }
 export const certificationsApi = resource('certifications')
 export const hobbiesApi = resource('hobbies')

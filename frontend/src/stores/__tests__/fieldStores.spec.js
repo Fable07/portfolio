@@ -16,7 +16,14 @@ vi.mock('@/api', () => {
     timelineApi: resource(),
     resumeApi: { get: vi.fn(async () => ({ pdf_url: '/r.pdf' })), update: vi.fn() },
     profileApi: { get: vi.fn(async () => ({})), update: vi.fn(async (data) => data) },
-    fieldsApi: { list: vi.fn(async () => ['developer', 'network']) },
+    fieldsApi: {
+      list: vi.fn(async () => ['developer', 'network']),
+      setPublished: vi.fn(async (field, isPublished) => ({
+        name: 'J',
+        field,
+        is_published: isPublished,
+      })),
+    },
   }
 })
 
@@ -88,6 +95,25 @@ describe('per-field stores', () => {
     await content.useResumeStore('network').load()
     expect(api.resumeApi.get).toHaveBeenCalledWith('network')
     expect(content.useResumeStore('network').pdfUrl).toBe('/r.pdf')
+  })
+})
+
+describe('hiding a field', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('shows and hides the field through its profile store', async () => {
+    api.profileApi.get.mockResolvedValueOnce({ name: 'J', field: 'network', is_published: true })
+    const network = useProfileStore('network')
+    await network.load()
+    expect(network.isPublished).toBe(true)
+
+    await network.setPublished(false)
+    expect(api.fieldsApi.setPublished).toHaveBeenCalledWith('network', false)
+    expect(network.isPublished).toBe(false)
+    expect(network.isCustomized).toBe(true) // content kept
   })
 })
 

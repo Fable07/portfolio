@@ -79,6 +79,40 @@ class FieldProfileTest extends TestCase
         $this->getJson('/api/fields')->assertHeader('X-Cache', 'HIT');
     }
 
+    public function test_admin_can_hide_and_show_a_field_without_losing_its_content(): void
+    {
+        $this->actingAsAdmin();
+        $this->putJson('/api/profile?field=network', $this->profile(['roles' => ['Network Engineer']]))
+            ->assertOk()->assertJsonPath('is_published', true); // saving publishes it
+
+        $this->putJson('/api/fields/network', ['is_published' => false])->assertOk()->assertJsonPath('is_published', false);
+        // Editing the profile keeps it hidden; the admin still sees it
+        $this->putJson('/api/profile?field=network', $this->profile(['roles' => ['Network Administrator']]))
+            ->assertOk()->assertJsonPath('is_published', false);
+        $this->getJson('/api/profile?field=network')->assertJsonPath('roles.0', 'Network Administrator');
+        $this->actAsVisitor();
+
+        $this->getJson('/api/fields')->assertExactJson(['developer']);
+        $this->getJson('/api/profile?field=network')->assertOk()->assertExactJson([]);
+
+        $this->actingAsAdmin();
+        $this->putJson('/api/fields/network', ['is_published' => true])->assertOk();
+        $this->actAsVisitor();
+        $this->getJson('/api/fields')->assertExactJson(['developer', 'network']);
+        $this->getJson('/api/profile?field=network')->assertJsonPath('roles.0', 'Network Administrator');
+    }
+
+    public function test_developer_cannot_be_hidden_and_unsaved_fields_cannot_be_published(): void
+    {
+        $this->putJson('/api/fields/network', ['is_published' => false])->assertUnauthorized();
+
+        $this->actingAsAdmin();
+        $this->putJson('/api/fields/developer', ['is_published' => false])->assertUnprocessable();
+        $this->putJson('/api/fields/iot', ['is_published' => true])->assertNotFound(); // no profile yet
+        $this->putJson('/api/fields/marketing', ['is_published' => true])->assertNotFound();
+        $this->putJson('/api/fields/iot', [])->assertUnprocessable();
+    }
+
     public function test_each_field_has_its_own_resume(): void
     {
         // The create_resume_table migration already inserted the Developer row (/resume.pdf), like live

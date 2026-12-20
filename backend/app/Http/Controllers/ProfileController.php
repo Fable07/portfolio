@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
  *
  * GET returns null until that field's profile is saved once from the admin; for Developer
  * the frontend then falls back to the defaults in src/config/profile.js. Other fields are
- * hidden until their profile is saved (see fields()).
+ * hidden until their profile is saved, or while the admin hides them (see fields(), publish()).
  */
 class ProfileController extends Controller
 {
@@ -21,21 +21,47 @@ class ProfileController extends Controller
     private const ICON_KEY = 'regex:/^[a-z0-9-]+\.(png|svg)$/';
 
     // GET /api/profile  (?field=network; default developer)
+    // A hidden field's profile is only returned to a signed-in admin.
     public function show(Request $request)
     {
-        return response()->json(Profile::forField($this->field($request))->first());
+        $profile = Profile::forField($this->field($request))->first();
+        if ($profile && ! $profile->is_published && ! auth('sanctum')->check()) {
+            $profile = null;
+        }
+
+        return response()->json($profile);
     }
 
     // GET /api/fields  → ["developer", "network", …] in menu order
-    // Developer is always live (it has defaults); other fields once their profile is saved.
+    // Developer is always live (it has defaults); other fields once their profile is saved,
+    // unless the admin has hidden them (PUT /api/fields/{field}).
     public function fields()
     {
-        $saved = Profile::query()->pluck('field')->map(fn (Field $field) => $field->value)->all();
+        $saved = Profile::query()->where('is_published', true)->pluck('field')->map(fn (Field $field) => $field->value)->all();
 
         return response()->json(collect(Field::cases())
             ->filter(fn (Field $field) => $field === Field::DEFAULT || in_array($field->value, $saved, true))
             ->map(fn (Field $field) => $field->value)
             ->values());
+    }
+
+    // PUT /api/fields/{field}  { is_published: bool }  (admin)
+    // Show or hide a field without touching its content. The field needs a saved profile
+    // (that is what publishes it the first time); Developer, the main site, can't be hidden.
+    public function publish(Request $request, string $field)
+    {
+        $field = Field::tryFrom($field) ?? abort(404);
+        $data = $request->validate(['is_published' => ['required', 'boolean']]);
+
+        if ($field === Field::DEFAULT && ! $data['is_published']) {
+            return response()->json(['message' => 'The Developer portfolio is the main site and cannot be hidden.'], 422);
+        }
+
+        $profile = Profile::forField($field)->first()
+            ?? abort(404, "Save the {$field->value} profile first — saving it publishes the field.");
+        $profile->update($data);
+
+        return response()->json($profile->fresh());
     }
 
     // PUT /api/profile?field=network  (whole document; default developer; saving makes the field live)

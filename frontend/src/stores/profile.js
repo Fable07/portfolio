@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { profileApi } from '@/api'
+import { fieldsApi, profileApi } from '@/api'
 import { DEFAULT_AVATAR, defaultProfile } from '@/config/profile'
 import { resolveIcon } from '@/utils/icons'
 import { cloneMedia, previewUrl } from '@/utils/media'
@@ -26,6 +26,8 @@ export const useProfileStore = perFieldStore('profile', (field) => () => {
 
   const isLoading = computed(() => status.value === 'idle' || status.value === 'loading')
   const isCustomized = computed(() => !!saved.value)
+  /** Visitors can open this field (a hidden field keeps its content; admin only sees it). */
+  const isPublished = computed(() => saved.value?.is_published !== false)
 
   /** API-shaped data: saved values over defaults (a field saved empty stays empty). */
   const raw = computed(() => ({ ...defaultProfile, ...saved.value }))
@@ -87,5 +89,22 @@ export const useProfileStore = perFieldStore('profile', (field) => () => {
   /** Editable deep copy for the admin form */
   const editableCopy = () => cloneMedia(raw.value)
 
-  return { raw, profile, status, error, isLoading, isCustomized, load, save, editableCopy }
+  /** Admin: show or hide this field on the public site (needs a saved profile). */
+  async function setPublished(isPublished) {
+    saved.value = await fieldsApi.setPublished(field, isPublished)
+  }
+
+  return {
+    raw,
+    profile,
+    status,
+    error,
+    isLoading,
+    isCustomized,
+    isPublished,
+    load,
+    save,
+    setPublished,
+    editableCopy,
+  }
 })
