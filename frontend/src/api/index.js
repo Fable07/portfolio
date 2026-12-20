@@ -34,10 +34,14 @@ export const projectsApi = {
   get: (id) => http.get(`/projects/${id}`),
 }
 
-/** Site owner's profile, one per field. get() returns {} until that field's profile is saved. */
+/**
+ * Site owner's profile, one per field. get() returns {} until that field's profile is saved.
+ * The field is chosen by the URL only: a `field` key in the data (e.g. a profile copied from
+ * Developer) is dropped, because the API would let it override ?field= and save to the wrong row.
+ */
 export const profileApi = {
   get: (field) => http.get(withField('/profile', field)),
-  update: (data, field) => http.put(withField('/profile', field), data),
+  update: (data, field) => http.put(withField('/profile', field), withoutField(data)),
 }
 
 /** Live portfolio fields, e.g. ['developer', 'network'] (see stores/fields.js). */
@@ -52,7 +56,7 @@ export const timelineApi = resource('timeline')
 export const resumeApi = {
   get: (field) => http.get(withField('/resume', field)),
   /** @param {{ pdf_url?: string, pdf?: object|null }} data */
-  update: (data, field) => http.put(withField('/resume', field), data),
+  update: (data, field) => http.put(withField('/resume', field), withoutField(data)),
 }
 
 /**
@@ -102,6 +106,11 @@ export const mediaApi = {
       key: item.key,
       resource_type: item.resource_type ?? null,
     }),
+}
+
+/** Copy of `data` without its `field` key (see profileApi). */
+function withoutField(data) {
+  return Object.fromEntries(Object.entries(data ?? {}).filter(([key]) => key !== 'field'))
 }
 
 function throwIfCancelled(signal) {

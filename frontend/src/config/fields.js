@@ -1,9 +1,10 @@
 /**
  * Portfolio fields — the 3-in-1 portfolio (docs/DESIGN-3IN1.md).
  *
- * Every field has the same pages with its own content (profile, projects, certifications,
- * timeline, resume). Developer lives at the root (/projects); the others under a prefix
- * (/network/projects). Hobbies, contact and the visitor counter are shared.
+ * Every field has the same pages with its own content (profile: skills, tools, about;
+ * projects, certifications, resume). Developer lives at the root (/projects); the others under
+ * a prefix (/network/projects). Timeline, hobbies, contact and the visitor counter are shared;
+ * Journey shows the shared timeline with the current field's projects and certifications.
  *
  * Keep the keys in sync with the backend's App\Enums\Field (a test checks the list).
  * A field other than Developer is public only once its profile is saved (GET /api/fields).

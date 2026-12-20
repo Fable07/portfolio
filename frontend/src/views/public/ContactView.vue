@@ -190,7 +190,7 @@ async function submit() {
   sending.value = true
   formError.value = ''
   try {
-    await messagesApi.send({ ...form })
+    await messagesApi.send({ ...form, field }) // the inbox shows which field's page it came from
     sentName.value = form.name
     sentEmail.value = form.email
     sent.value = true

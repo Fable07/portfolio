@@ -29,7 +29,7 @@ One migration, `2027_01_xx_000001_add_field_to_content.php`:
 |---|---|
 | `projects` | `field string(16) NOT NULL DEFAULT 'developer'` + index `(field, order)` |
 | `certifications` | same |
-| `timeline` | same (per field, owner decision) |
+| `timeline` | same; **unused since 2026-12-20** (timeline became shared) |
 | `profile` | `field … DEFAULT 'developer'` + **unique** index on `field` |
 | `resume` | `field … DEFAULT 'developer'` + **unique** index on `field` |
 | `messages` | `field string(16) NULL` (which field page the message came from; old rows stay NULL) |
@@ -99,7 +99,8 @@ One migration, `2027_01_xx_000001_add_field_to_content.php`:
 |---|---|---|
 | Profile (name, roles, about, avatar, skills, socials, availability) | ✅ whole row, copied from Developer on creation | |
 | Projects, Certifications, Resume | ✅ | |
-| Timeline / Journey | ✅ (+ "Copy to field…") | |
+| Timeline (education/work) | | ✅ (changed 2026-12-20) |
+| Journey page | shared timeline + **this field's** projects & certifications | |
 | Hobbies | | ✅ |
 | Contact form + Inbox | | ✅ (each message tagged with its source field, shown as a badge) |
 | Visitor counter | | ✅ one total |
@@ -123,7 +124,7 @@ QA per PR: `phpunit` (SQLite), `npm run test`, `lint:check`, `format:check`, `bu
 
 ## 8. Owner decisions (2026-12-20)
 
-1. **Timeline: per field**, plus a "Copy to field…" button (PR 7 is now in scope).
+1. ~~Timeline: per field~~ → **changed 2026-12-20: timeline is shared.** Journey shows the shared timeline plus the current field's projects and certifications. (The `timeline.field` column from #11 stays, unused: additive-only DB.) "Copy to field…" (PR 7) is for projects/certifications only.
 2. **Hobbies: shared.**
 3. **Contact messages: tagged with the source field.** Nullable `messages.field` in PR 1; the contact form sends the current field (PR 5); the Inbox shows a badge (PR 4).
 4. **Accent colour per field**: Developer green, Network blue, Security red, IoT amber, through one CSS variable (PR 5).

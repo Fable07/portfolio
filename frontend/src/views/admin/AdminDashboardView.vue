@@ -6,9 +6,12 @@
   <section>
     <AdminPageHeader
       :title="`Welcome back${firstName ? `, ${firstName}` : ''}`"
-      description="Here's the state of your portfolio."
+      :description="`Here's the state of your ${fieldInfo(field).label} portfolio.`"
     >
-      <RouterLink :to="{ name: 'profile' }" target="_blank" class="btn-secondary"
+      <RouterLink
+        :to="{ name: 'profile', params: { field: fieldParam(field) } }"
+        target="_blank"
+        class="btn-secondary"
         >View site ↗</RouterLink
       >
     </AdminPageHeader>
@@ -91,13 +94,16 @@ import {
   useAdminTimelineStore,
 } from '@/stores/content'
 import { useProfileStore } from '@/stores/profile'
+import { useAdminFieldStore } from '@/stores/adminField'
+import { fieldInfo, fieldParam } from '@/config/fields'
 
 const auth = useAuthStore()
-const profile = useProfileStore()
-const projects = useAdminProjectsStore()
-const certifications = useAdminCertificationsStore()
-const timeline = useAdminTimelineStore()
-const hobbies = useAdminHobbiesStore()
+const field = useAdminFieldStore().field // fixed: the page is re-created on a field switch
+const profile = useProfileStore(field)
+const projects = useAdminProjectsStore(field)
+const certifications = useAdminCertificationsStore(field)
+const timeline = useAdminTimelineStore() // shared by every field
+const hobbies = useAdminHobbiesStore() // shared by every field
 
 const firstName = computed(() => (auth.user?.name ?? '').split(' ')[0])
 

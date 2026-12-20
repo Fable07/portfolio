@@ -49,8 +49,6 @@ class FieldTest extends TestCase
         Project::create(['title' => 'VLAN lab', 'field' => 'network']);
         Certification::create(['title' => 'CCNA', 'field' => 'network']);
         Certification::create(['title' => 'Laravel cert']);
-        $this->timelineEntry(['title' => 'NOC intern', 'field' => 'network']);
-        $this->timelineEntry(['title' => 'Web dev']);
 
         // No field = Developer, exactly like before the change
         $this->getJson('/api/projects')->assertJsonCount(1)->assertJsonPath('0.title', 'Web app');
@@ -58,9 +56,25 @@ class FieldTest extends TestCase
 
         $this->getJson('/api/projects?field=network')->assertJsonCount(1)->assertJsonPath('0.title', 'VLAN lab');
         $this->getJson('/api/certifications?field=network')->assertJsonCount(1)->assertJsonPath('0.title', 'CCNA');
-        $this->getJson('/api/timeline?field=network')->assertJsonCount(1)->assertJsonPath('0.title', 'NOC intern');
-        $this->getJson('/api/timeline')->assertJsonCount(1)->assertJsonPath('0.title', 'Web dev');
         $this->getJson('/api/projects?field=iot')->assertOk()->assertJsonCount(0);
+    }
+
+    public function test_timeline_is_shared_by_every_field(): void
+    {
+        $this->timelineEntry(['title' => 'BS Information Technology', 'type' => 'education']);
+        $this->timelineEntry(['title' => 'Web developer']);
+
+        $this->getJson('/api/timeline')->assertOk()->assertJsonCount(2);
+        $this->getJson('/api/timeline?field=network')->assertOk()->assertJsonCount(2);
+
+        // A field sent by an older admin is ignored, and reordering needs no field
+        $this->actingAsAdmin();
+        $id = $this->postJson('/api/timeline', [
+            'type' => 'work', 'title' => 'NOC intern', 'institution' => 'Acme', 'start_date' => '2025', 'field' => 'network',
+        ])->assertCreated()->assertJsonPath('field', 'developer')->json('id');
+        $this->putJson('/api/timeline/reorder', ['order' => [$id]])->assertOk();
+        $this->actAsVisitor();
+        $this->getJson('/api/timeline?field=iot')->assertJsonCount(3);
     }
 
     public function test_drafts_are_filtered_by_field_too(): void
@@ -93,9 +107,6 @@ class FieldTest extends TestCase
         $id = $this->postJson('/api/projects', ['title' => 'Firewall rules', 'field' => 'security'])
             ->assertCreated()->assertJsonPath('field', 'security')->json('id');
         $this->postJson('/api/certifications', ['title' => 'Plain'])->assertCreated()->assertJsonPath('field', 'developer');
-        $this->postJson('/api/timeline', [
-            'type' => 'work', 'title' => 'IoT intern', 'institution' => 'Acme', 'start_date' => '2025', 'field' => 'iot',
-        ])->assertCreated()->assertJsonPath('field', 'iot');
 
         $this->putJson("/api/projects/{$id}", ['field' => 'network'])->assertOk()->assertJsonPath('field', 'network');
         $this->postJson('/api/projects', ['title' => 'Bad', 'field' => 'marketing'])->assertUnprocessable()->assertJsonValidationErrors('field');

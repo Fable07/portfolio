@@ -94,10 +94,15 @@ export function defineCollectionStore(
         return created
       }
 
+      /** Saving with another `field` moves the item: it leaves this list and joins that field's. */
       async function update(itemId, data) {
         const updated = await api.update(itemId, data)
         await load({ force: true })
         changed()
+        if (perField && data.field && data.field !== field) {
+          useStore(data.field).markStale()
+          onChange(data.field)
+        }
         return updated
       }
 

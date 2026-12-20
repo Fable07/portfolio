@@ -238,7 +238,7 @@ const TYPES = [
   { value: 'work', label: '💼 Work' },
 ]
 
-const store = useAdminTimelineStore()
+const store = useAdminTimelineStore() // shared by every portfolio field
 const toast = useToastStore()
 const search = ref('')
 

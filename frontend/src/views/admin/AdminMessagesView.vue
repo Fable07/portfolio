@@ -81,6 +81,13 @@
                   {{ message.name }}
                 </span>
                 <span class="text-xs">{{ message.email }}</span>
+                <!-- Which field's contact page it was sent from (older messages have none) -->
+                <span
+                  v-if="message.field"
+                  class="rounded-full border border-line px-1.5 text-[11px] font-semibold"
+                  :title="`Sent from the ${fieldInfo(message.field).label} pages`"
+                  >{{ fieldInfo(message.field).icon }} {{ fieldInfo(message.field).label }}</span
+                >
               </span>
               <span class="mt-0.5 block truncate text-sm">
                 <span v-if="message.subject" class="text-heading">{{ message.subject }} — </span
@@ -135,6 +142,7 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
 import { useUndoableDelete } from '@/composables/useUndoableDelete'
 import { useMessagesStore } from '@/stores/messages'
+import { fieldInfo } from '@/config/fields'
 import { useToastStore } from '@/stores/toast'
 
 const store = useMessagesStore()

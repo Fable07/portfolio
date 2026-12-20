@@ -17,18 +17,39 @@
       <button type="button" class="btn-secondary" :disabled="!isDirty || saving" @click="resetForm">
         Reset
       </button>
-      <button type="button" class="btn-primary" :disabled="!isDirty || saving" @click="save">
+      <!-- A profile that was never saved can be saved as-is (that's what publishes it) -->
+      <button
+        type="button"
+        class="btn-primary"
+        :disabled="(!isDirty && store.isCustomized) || saving"
+        @click="save"
+      >
         {{ saving ? 'Saving…' : 'Save profile' }}
       </button>
     </AdminPageHeader>
 
     <p
-      v-if="!store.isCustomized && store.status !== 'loading'"
+      v-if="isDeveloper && !store.isCustomized && store.status !== 'loading'"
       class="m-0 mb-4 rounded-xl border border-sky-400/30 bg-sky-400/10 px-4 py-3 text-sm text-sky-200"
     >
       You're editing the <strong>default profile</strong> from <code>config/profile.js</code>.
       Saving stores it in the database.
     </p>
+    <div
+      v-else-if="!store.isCustomized && store.status === 'ready'"
+      class="mb-4 grid gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100"
+    >
+      <p class="m-0">
+        <strong>{{ fieldLabel }} isn't public yet.</strong> Saving this profile publishes the
+        {{ fieldLabel }} pages. Start from:
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn-secondary" @click="copyDeveloperProfile">
+          💻 My Developer profile
+        </button>
+        <button type="button" class="btn-ghost" @click="startBlank">Blank (name only)</button>
+      </div>
+    </div>
     <p
       v-if="formError"
       class="m-0 mb-4 rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300"
@@ -361,10 +382,16 @@ import { findFieldError, flattenErrors } from '@/composables/useCrudEditor'
 import { provideMediaSession } from '@/composables/useMediaSession'
 import { useDirtyState, useUnsavedChangesGuard } from '@/composables/useUnsavedChanges'
 import { useProfileStore } from '@/stores/profile'
+import { useAdminFieldStore } from '@/stores/adminField'
+import { useFieldsStore } from '@/stores/fields'
+import { DEFAULT_FIELD, fieldInfo } from '@/config/fields'
 import { useToastStore } from '@/stores/toast'
 import { isSafeLink } from '@/utils/validation'
 
-const store = useProfileStore()
+const field = useAdminFieldStore().field // fixed: the page is re-created on a field switch
+const fieldLabel = fieldInfo(field).label
+const isDeveloper = field === DEFAULT_FIELD
+const store = useProfileStore(field)
 const toast = useToastStore()
 const session = provideMediaSession()
 
@@ -416,6 +443,18 @@ onMounted(async () => {
   resetForm()
 })
 onBeforeUnmount(() => session.discardAll())
+
+/* ── New field: start from the Developer profile or from scratch ── */
+async function copyDeveloperProfile() {
+  const developer = useProfileStore(DEFAULT_FIELD)
+  await developer.load()
+  // Same photo and icon files (not re-uploaded): the API keeps a file while any field uses it
+  form.value = normalize(developer.editableCopy())
+}
+
+function startBlank() {
+  form.value = normalize({ name: form.value.name })
+}
 
 /* ── Editing helpers ── */
 function moveIn(list, index, direction) {
@@ -498,10 +537,16 @@ async function save() {
   saving.value = true
   formError.value = ''
   try {
+    const wasPublic = store.isCustomized || isDeveloper
     await store.save({ ...form.value, handle: form.value.handle || null })
     session.commit()
     resetForm()
-    toast.success('Profile saved')
+    if (wasPublic) {
+      toast.success('Profile saved')
+    } else {
+      useFieldsStore().load({ force: true }) // the field is public now
+      toast.success(`${fieldLabel} profile saved — ${fieldLabel} is now public`)
+    }
   } catch (err) {
     errors.value = flattenErrors(err.errors)
     formError.value = Object.keys(errors.value).length
