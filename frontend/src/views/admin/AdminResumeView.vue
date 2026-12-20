@@ -74,10 +74,11 @@ import { apiErrorMessage } from '@/composables/useCrudEditor'
 import { provideMediaSession } from '@/composables/useMediaSession'
 import { useDirtyState, useUnsavedChangesGuard } from '@/composables/useUnsavedChanges'
 import { useResumeStore } from '@/stores/content'
+import { useAdminFieldStore } from '@/stores/adminField'
 import { useToastStore } from '@/stores/toast'
 import { cloneMedia } from '@/utils/media'
 
-const store = useResumeStore()
+const store = useResumeStore(useAdminFieldStore().field) // the page is re-created on a field switch
 const toast = useToastStore()
 const session = provideMediaSession() // unsaved uploads are deleted when leaving the page
 

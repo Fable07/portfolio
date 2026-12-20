@@ -24,6 +24,7 @@ const api = await import('@/api')
 const content = await import('../content')
 const { useProfileStore } = await import('../profile')
 const { useFieldsStore } = await import('../fields')
+const { useAdminFieldStore } = await import('../adminField')
 
 describe('per-field stores', () => {
   beforeEach(() => {
@@ -82,6 +83,48 @@ describe('per-field stores', () => {
     await content.useResumeStore('network').load()
     expect(api.resumeApi.get).toHaveBeenCalledWith('network')
     expect(content.useResumeStore('network').pdfUrl).toBe('/r.pdf')
+  })
+})
+
+describe('moving an item to another field', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+  })
+
+  it('refreshes the target field lists too', async () => {
+    const adminNetwork = content.useAdminProjectsStore('network')
+    const publicNetwork = content.useProjectsStore('network')
+    await adminNetwork.load()
+    await publicNetwork.load()
+    vi.clearAllMocks()
+
+    await content.useAdminProjectsStore().update(7, { field: 'network' })
+    await adminNetwork.load()
+    await publicNetwork.load()
+
+    expect(api.projectsApi.list).toHaveBeenCalledWith({ drafts: true, field: 'network' })
+    expect(api.projectsApi.list).toHaveBeenCalledWith({ drafts: false, field: 'network' })
+  })
+})
+
+describe('admin field', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    const storage = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, String(value)),
+    })
+  })
+
+  it('defaults to Developer and remembers the choice', () => {
+    expect(useAdminFieldStore().field).toBe('developer')
+    useAdminFieldStore().select('security')
+    useAdminFieldStore().select('marketing') // ignored
+
+    setActivePinia(createPinia()) // like a page reload
+    expect(useAdminFieldStore().field).toBe('security')
   })
 })
 

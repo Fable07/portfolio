@@ -1,4 +1,4 @@
-import { computed, ref, toValue } from 'vue'
+import { computed, onScopeDispose, ref, toValue } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
 
@@ -22,10 +22,14 @@ export function useDirtyState(source) {
  * useUnsavedChangesGuard — warn before losing unsaved edits on a full page (not a modal).
  *  • leaving via the app's navigation → confirm dialog
  *  • closing/reloading the tab → the browser's "Leave site?" prompt
+ *  • anything else that replaces the page (the admin field selector) → confirmDiscardChanges()
  *
  * @param {import('vue').Ref<boolean>|() => boolean} isDirty
  */
 export function useUnsavedChangesGuard(isDirty) {
+  activeGuards.add(isDirty)
+  onScopeDispose(() => activeGuards.delete(isDirty))
+
   onBeforeRouteLeave(() => {
     if (!toValue(isDirty)) return true
     return window.confirm('You have unsaved changes. Leave without saving?')
@@ -36,4 +40,16 @@ export function useUnsavedChangesGuard(isDirty) {
     event.preventDefault()
     event.returnValue = '' // required by some browsers to show the prompt
   })
+}
+
+/** Dirty-state sources of the pages currently on screen (see useUnsavedChangesGuard). */
+const activeGuards = new Set()
+
+/**
+ * For actions that replace the current page without a route change (e.g. switching the
+ * admin field): true when there is nothing unsaved, or the admin agrees to discard it.
+ */
+export function confirmDiscardChanges() {
+  const dirty = [...activeGuards].some((isDirty) => toValue(isDirty))
+  return !dirty || window.confirm('You have unsaved changes. Discard them?')
 }

@@ -5,6 +5,8 @@
 
   The admin is always dark (data-theme="dark"), independent of the public site theme.
   Menu items come from `adminNav` in src/config/navigation.js.
+  The field selector (💻 🌐 🛡️ 📡) picks which portfolio field every page edits; pages are
+  re-created when it changes. Hobbies and the inbox are shared by all fields.
   The router guard only lets signed-in admins reach this layout.
 -->
 <template>
@@ -28,6 +30,19 @@
             <span class="block text-xs">Admin</span>
           </span>
         </RouterLink>
+
+        <div class="mb-4 px-1">
+          <FieldPicker
+            :model-value="adminField.field"
+            legend="Editing field"
+            compact
+            :live-fields="fields.live"
+            @update:model-value="switchField"
+          />
+          <p v-if="isSharedPage" class="m-0 mt-1.5 text-xs text-muted/80">
+            This page is shared by all fields.
+          </p>
+        </div>
 
         <nav aria-label="Admin sections" class="flex-1">
           <ul class="m-0 grid list-none gap-1 p-0">
@@ -66,7 +81,7 @@
           <p v-if="auth.user?.email" class="m-0 truncate px-2 text-xs" :title="auth.user.email">
             Signed in as<br /><span class="text-heading">{{ auth.user.email }}</span>
           </p>
-          <RouterLink :to="{ name: 'profile' }" target="_blank" class="btn-ghost justify-start"
+          <RouterLink :to="siteLink" target="_blank" class="btn-ghost justify-start"
             >↗ View site</RouterLink
           >
           <button type="button" class="btn-ghost justify-start" @click="signOut">⎋ Sign out</button>
@@ -79,16 +94,24 @@
           <div class="flex items-center justify-between gap-2 px-4 py-3">
             <span class="text-sm font-bold text-heading">🛡️ Portfolio Manager</span>
             <span class="flex gap-1">
-              <RouterLink
-                :to="{ name: 'profile' }"
-                target="_blank"
-                class="btn-ghost px-2.5! py-1.5! text-xs!"
+              <RouterLink :to="siteLink" target="_blank" class="btn-ghost px-2.5! py-1.5! text-xs!"
                 >View site ↗</RouterLink
               >
               <button type="button" class="btn-ghost px-2.5! py-1.5! text-xs!" @click="signOut">
                 Sign out
               </button>
             </span>
+          </div>
+          <div class="border-t border-line px-3 py-2">
+            <FieldPicker
+              :model-value="adminField.field"
+              legend="Editing field"
+              hide-legend
+              compact
+              :live-fields="fields.live"
+              :columns="4"
+              @update:model-value="switchField"
+            />
           </div>
           <nav
             aria-label="Admin sections"
@@ -109,7 +132,8 @@
         </header>
 
         <main class="min-w-0">
-          <RouterView />
+          <!-- Keyed by field: switching fields re-creates the page with that field's content -->
+          <RouterView :key="adminField.field" />
         </main>
       </div>
     </div>
@@ -119,24 +143,49 @@
 </template>
 
 <script setup>
-import { onMounted, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppToast from '@/components/common/AppToast.vue'
+import FieldPicker from '@/components/admin/FieldPicker.vue'
+import { confirmDiscardChanges } from '@/composables/useUnsavedChanges'
+import { fieldParam } from '@/config/fields'
 import { adminNav } from '@/config/navigation'
+import { useAdminFieldStore } from '@/stores/adminField'
 import { useAuthStore } from '@/stores/auth'
+import { useFieldsStore } from '@/stores/fields'
 import { useMessagesStore } from '@/stores/messages'
 
 const auth = useAuthStore()
 const messages = useMessagesStore()
 const router = useRouter()
 const route = useRoute()
+const adminField = useAdminFieldStore()
+const fields = useFieldsStore()
+
+// Pages whose content is the same for every field
+const SHARED_PAGES = ['admin-hobbies', 'admin-messages']
+const isSharedPage = computed(() => SHARED_PAGES.includes(route.name))
+
+/** "View site" opens the field being edited (a field that isn't public yet shows 404). */
+const siteLink = computed(() => ({
+  name: 'profile',
+  params: { field: fieldParam(adminField.field) },
+}))
+
+function switchField(key) {
+  if (key === adminField.field || !confirmDiscardChanges()) return
+  adminField.select(key)
+}
 
 // adminNav items may carry `badge: '<field on the messages store>'` — currently
 // only the Inbox, which shows how many messages are unread.
 const badgeCount = (item) => (item.badge ? messages[item.badge] : 0)
 
 // Loaded once for the whole admin so the badge is right on every page
-onMounted(() => messages.load())
+onMounted(() => {
+  messages.load()
+  fields.load() // for the "not public yet" dots
+})
 
 let signingOut = false
 

@@ -112,6 +112,11 @@
         </div>
       </fieldset>
 
+      <FieldPicker
+        v-model="editor.form.field"
+        :hint="editor.isEdit ? 'Changing it moves this entry to that field.' : ''"
+      />
+
       <FormField
         v-slot="{ id, describedBy, invalid }"
         label="Title"
@@ -224,6 +229,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AdminModal from '@/components/admin/AdminModal.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
+import FieldPicker from '@/components/admin/FieldPicker.vue'
 import FormField from '@/components/common/FormField.vue'
 import SortableList from '@/components/admin/SortableList.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
@@ -231,6 +237,7 @@ import StateMessage from '@/components/common/StateMessage.vue'
 import { useCrudEditor, requiredFields } from '@/composables/useCrudEditor'
 import { useUndoableDelete } from '@/composables/useUndoableDelete'
 import { useAdminTimelineStore } from '@/stores/content'
+import { useAdminFieldStore } from '@/stores/adminField'
 import { useToastStore } from '@/stores/toast'
 
 const TYPES = [
@@ -238,7 +245,9 @@ const TYPES = [
   { value: 'work', label: '💼 Work' },
 ]
 
-const store = useAdminTimelineStore()
+const adminField = useAdminFieldStore()
+const field = adminField.field // fixed: the page is re-created when the admin switches field
+const store = useAdminTimelineStore(field)
 const toast = useToastStore()
 const search = ref('')
 
@@ -254,6 +263,7 @@ const { editor, isDirty, fieldError, openCreate, openEdit, closeEditor, save } =
   {
     label: 'Timeline entry',
     emptyForm: {
+      field,
       type: 'education',
       title: '',
       institution: '',
