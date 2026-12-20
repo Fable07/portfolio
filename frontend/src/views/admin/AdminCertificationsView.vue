@@ -83,6 +83,12 @@
                 hide-label
                 @update:model-value="togglePublished(cert)"
               />
+              <CopyToFieldMenu
+                :current="field"
+                :label="cert.title"
+                :busy="copyingId === cert.id"
+                @copy="(target) => copyTo(cert, target)"
+              />
               <button
                 type="button"
                 class="btn-ghost px-2.5!"
@@ -222,6 +228,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import AdminModal from '@/components/admin/AdminModal.vue'
+import CopyToFieldMenu from '@/components/admin/CopyToFieldMenu.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import FieldPicker from '@/components/admin/FieldPicker.vue'
 import FormField from '@/components/common/FormField.vue'
@@ -232,6 +239,7 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
 import { useCrudEditor, requiredFields } from '@/composables/useCrudEditor'
 import { useUndoableDelete } from '@/composables/useUndoableDelete'
+import { useCopyToField } from '@/composables/useCopyToField'
 import { useAdminCertificationsStore } from '@/stores/content'
 import { useAdminFieldStore } from '@/stores/adminField'
 import { useToastStore } from '@/stores/toast'
@@ -241,6 +249,8 @@ import { urlFields } from '@/utils/validation'
 const adminField = useAdminFieldStore()
 const field = adminField.field // fixed: the page is re-created when the admin switches field
 const store = useAdminCertificationsStore(field)
+// "Copy to field…": a draft copy in another field (same media files)
+const { copyingId, copyTo } = useCopyToField(useAdminCertificationsStore, 'Certification')
 const toast = useToastStore()
 const search = ref('')
 
