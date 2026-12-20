@@ -1,10 +1,10 @@
 # Checkpoint
 
-`Last updated: 2026-12-20 · Current phase: 3-in-1 design approved → PR 1 (api field column)`
+`Last updated: 2026-12-20 · Current phase: 3-in-1 PR 1 live → next PR 2 (profile/resume per field + /api/fields)`
 
 ## ▶ Resume here (2026-12-20)
 - **3-in-1 design APPROVED 2026-12-20: `docs/DESIGN-3IN1.md` (decisions in §8: timeline per field + copy button, hobbies shared, messages tagged by field, accent colour per field, switcher icons+names, launch all 3 fields together).** Row check done (profile 0 rows, resume 1 → unique indexes safe; Developer must count as live with NO saved profile).
-- **PR 1 built on `dev`, waiting for owner to open issue + PR:** migration `2026_12_20_000001_add_field_to_content` (field on projects/certifications/timeline/profile/resume, nullable on messages; unique on profile/resume), `App\Enums\Field`, `HasField` trait (scope + fillable + enum cast), `?field=` filter on projects/certifications/timeline (missing = developer, unknown = 422), field on writes (can move items), reorder guard (ids must belong to the field), contact form accepts `field`, CachePublicResponse keys on the field and caches only valid field names. Tests 75 pass (+10 FieldTest). After merge: Render auto-migrates; curl `/api/projects?field=network` twice → X-Cache MISS then HIT.
+- **PR 1 LIVE: PR #11 merged (3804206), Render auto-migrated, verified 2026-12-20:** `?field=network` MISS 1.15 s → HIT 0.12 s; no field = developer (1 project, field developer); `?field=marketing` 422; `hobbies?field=random1` 200 not cached; resume row is `developer`; site 200. Contents: migration `2026_12_20_000001_add_field_to_content` (field on projects/certifications/timeline/profile/resume, nullable on messages; unique on profile/resume), `App\Enums\Field`, `HasField` trait (scope + fillable + enum cast), `?field=` filter on projects/certifications/timeline (missing = developer, unknown = 422), field on writes (can move items), reorder guard (ids must belong to the field), contact form accepts `field`, CachePublicResponse keys on the field and caches only valid field names. Tests 75 pass (+10 FieldTest). After merge: Render auto-migrates; curl `/api/projects?field=network` twice → X-Cache MISS then HIT.
 - **Next: PR 2** (profile & resume per field + `GET /api/fields`; Developer always listed; shared-media delete guard).
 
 ## Previous resume block (2026-12-12)
@@ -14,7 +14,7 @@
 - YOLO: earned via PR #7 if GitHub shows it (github.com/Fable07?tab=achievements).
 - **Direct Cloudinary uploads — LIVE via PR #9 (merge c3b8b63), issue #8 closed manually** (PR body kept the `#N` placeholder, so no auto-close). Owner verified a >24 MB video upload on the live admin. Flow: `POST /api/media/sign` {collection,name,size} → ticket (signed params incl. `allowed_formats`, image `c_limit` cap; secret never sent) → browser XHR posts the file to `api.cloudinary.com` → `POST /api/media/register` {collection,kind,public_id,name} → API reads the asset via Cloudinary Admin API, checks folder/format/size (deletes + 422 on violation), returns the media item. Local driver: sign returns `{direct:false}` → old `POST /api/media` path. Limits: images/PDF 10 MB, video 100 MB (config defaults; Render must NOT set MEDIA_MAX_* lower). CSP connect-src += api.cloudinary.com. Tests: backend 65 (+11 DirectUploadTest), frontend 49 (+3 mediaApi.spec). Verified against real Cloudinary from local (sign→upload→register→delete OK; wrong format rejected by Cloudinary).
 - **Next:** 3-in-1 portfolio (Developer / Network / Security / IoT) — Opus writes the design (PLAN.md §10 open points) for owner approval, then ~6–8 small PRs. Still open for owner: confirm cron-job.org keep-alive runs (History 200); submit sitemap in Search Console; fix GitHub billing lock → Render back to checksPass.
-- Pull Shark: 5 merged PRs (#1, #3, #5, #7, #9).
+- Pull Shark: 6 merged PRs (#1, #3, #5, #7, #9, #11).
 - Editor reformat in ProjectController.php discarded (owner OK). Owner's editor reformats PHP on save (`fn ($q)` → `fn($q)`, against Pint) — watch for it.
 
 ## Previous resume block (2026-12-11)
