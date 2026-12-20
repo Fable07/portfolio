@@ -44,7 +44,12 @@ describe('per-field stores', () => {
     expect(api.projectsApi.list).toHaveBeenCalledWith({ drafts: false, field: 'network' })
   })
 
-  it('shares hobbies across fields', async () => {
+  it('shares the timeline and hobbies across fields', async () => {
+    expect(content.useTimelineStore('network')).toBe(content.useTimelineStore())
+    expect(content.useAdminTimelineStore('iot')).toBe(content.useAdminTimelineStore())
+    await content.useTimelineStore('security').load()
+    expect(api.timelineApi.list).toHaveBeenCalledWith({ drafts: false })
+
     expect(content.useHobbiesStore('network')).toBe(content.useHobbiesStore())
     await content.useHobbiesStore('iot').load()
     expect(api.hobbiesApi.list).toHaveBeenCalledWith({ drafts: false })

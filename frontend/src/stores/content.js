@@ -21,8 +21,8 @@ import { perFieldStore } from './perFieldStore'
 
 export const useProjectsStore = defineCollectionStore('projects', projectsApi)
 export const useCertificationsStore = defineCollectionStore('certifications', certificationsApi)
-export const useTimelineStore = defineCollectionStore('timeline', timelineApi)
-// Hobbies are shared by every field
+// Shared by every field: the timeline (education/work) and hobbies
+export const useTimelineStore = defineCollectionStore('timeline', timelineApi, { perField: false })
 export const useHobbiesStore = defineCollectionStore('hobbies', hobbiesApi, { perField: false })
 
 export const useAdminProjectsStore = defineCollectionStore('admin-projects', projectsApi, {
@@ -42,7 +42,8 @@ export const useAdminHobbiesStore = defineCollectionStore('admin-hobbies', hobbi
   onChange: () => useHobbiesStore().markStale(),
 })
 export const useAdminTimelineStore = defineCollectionStore('admin-timeline', timelineApi, {
-  onChange: (field) => useTimelineStore(field).markStale(),
+  perField: false,
+  onChange: () => useTimelineStore().markStale(),
 })
 
 /**

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Additive only (shared dev/prod database, auto-migrated on deploy):
  *  • projects, certifications, timeline  field NOT NULL DEFAULT 'developer' — existing rows become Developer
+ *                                        (timeline was later made shared: its column is unused)
  *  • profile, resume                     same, unique: one row per field
  *  • messages                            nullable: which field's page the message was sent from
  * No new tables, so the RLS SQL does not need re-running.

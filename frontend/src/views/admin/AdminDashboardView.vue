@@ -102,7 +102,7 @@ const field = useAdminFieldStore().field // fixed: the page is re-created on a f
 const profile = useProfileStore(field)
 const projects = useAdminProjectsStore(field)
 const certifications = useAdminCertificationsStore(field)
-const timeline = useAdminTimelineStore(field)
+const timeline = useAdminTimelineStore() // shared by every field
 const hobbies = useAdminHobbiesStore() // shared by every field
 
 const firstName = computed(() => (auth.user?.name ?? '').split(' ')[0])

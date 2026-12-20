@@ -6,7 +6,7 @@
   The admin is always dark (data-theme="dark"), independent of the public site theme.
   Menu items come from `adminNav` in src/config/navigation.js.
   The field selector (💻 🌐 🛡️ 📡) picks which portfolio field every page edits; pages are
-  re-created when it changes. Hobbies and the inbox are shared by all fields.
+  re-created when it changes. Timeline, hobbies and the inbox are shared by all fields.
   The router guard only lets signed-in admins reach this layout.
 -->
 <template>
@@ -163,7 +163,7 @@ const adminField = useAdminFieldStore()
 const fields = useFieldsStore()
 
 // Pages whose content is the same for every field
-const SHARED_PAGES = ['admin-hobbies', 'admin-messages']
+const SHARED_PAGES = ['admin-timeline', 'admin-hobbies', 'admin-messages']
 const isSharedPage = computed(() => SHARED_PAGES.includes(route.name))
 
 /** "View site" opens the field being edited (a field that isn't public yet shows 404). */
