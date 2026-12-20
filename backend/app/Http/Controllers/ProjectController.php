@@ -3,16 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Enums\Field;
 use App\Support\MediaRules;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
 {
-    // GET /api/projects  (?drafts=1 as admin includes unpublished projects)
+    // GET /api/projects  (?field=network, default developer; ?drafts=1 as admin includes unpublished projects)
     public function index(Request $request)
     {
         return response()->json(
             Project::query()
+                ->forField($this->field($request))
                 ->when(! $this->wantsDrafts($request), fn ($query) => $query->where('is_published', true))
                 ->orderBy('order')
                 ->orderBy('created_at', 'desc')
@@ -71,6 +73,7 @@ class ProjectController extends Controller
             'github_url' => ['nullable', 'string', 'max:255'],
             'thumbnail_url' => ['nullable', 'string', 'max:255'],
             'order' => ['nullable', 'integer'],
+            'field' => ['sometimes', Field::rule()], // changing it moves the item to another field
             'is_published' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
             // Case study — every field optional; see the add_case_study migration for the shape

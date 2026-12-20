@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Field;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -19,8 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
  * each server re-reads it at most every `cache.public_version_check` seconds (30).
  * The TTL is a safety net for edits made in Supabase directly.
  *
- * Skipped for signed-in admins and for requests with a query string (?drafts=1), so drafts
- * are never cached and random query strings can't fill the cache. Only 200s are stored.
+ * The only query parameter allowed is `field` (3-in-1 portfolio): it is part of the key, and a
+ * missing field is the same entry as ?field=developer. Any other query string (?drafts=1) or a
+ * signed-in admin skips the cache, so drafts are never cached and random query strings can't
+ * fill it. An unknown field value is never cached either. Only 200s are stored.
  */
 class CachePublicResponse
 {
@@ -52,12 +55,14 @@ class CachePublicResponse
 
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->isMethod('GET') || $request->getQueryString() !== null
+        $field = $this->cacheableField($request);
+
+        if ($field === null || ! $request->isMethod('GET')
             || $request->bearerToken() || auth('sanctum')->check()) {
             return $next($request);
         }
 
-        $key = 'public-response:' . self::version() . ':' . $request->path();
+        $key = 'public-response:' . self::version() . ':' . $request->path() . ':' . $field;
 
         if ($cached = Cache::get($key)) {
             return response($cached, 200, ['Content-Type' => 'application/json', 'X-Cache' => 'HIT']);
@@ -71,5 +76,20 @@ class CachePublicResponse
         }
 
         return $response;
+    }
+
+    /** The field part of the cache key, or null when the query string makes the request uncacheable. */
+    private function cacheableField(Request $request): ?string
+    {
+        $query = $request->query();
+        if (array_diff(array_keys($query), ['field'])) {
+            return null; // another parameter, e.g. ?drafts=1
+        }
+
+        $field = $query['field'] ?? Field::DEFAULT->value;
+
+        // Only real field names: routes that ignore `field` (hobbies…) answer 200 to any value,
+        // so caching arbitrary values would let random query strings fill the cache
+        return is_string($field) && Field::tryFrom($field) ? $field : null;
     }
 }

@@ -3,17 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\Certification;
+use App\Enums\Field;
 use App\Support\MediaRules;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class CertificationController extends Controller
 {
-    // GET /api/certifications  (?drafts=1 as admin includes unpublished)
+    // GET /api/certifications  (?field=network, default developer; ?drafts=1 as admin includes unpublished)
     public function index(Request $request)
     {
         return response()->json(
             Certification::query()
+                ->forField($this->field($request))
                 ->when(! $this->wantsDrafts($request), fn ($query) => $query->where('is_published', true))
                 ->orderBy('order')
                 ->orderBy('created_at', 'desc')
@@ -61,6 +63,7 @@ class CertificationController extends Controller
             'credential_url' => ['nullable', 'string', 'max:255'],
             'badge_url' => ['nullable', 'string', 'max:255'],
             'order' => ['nullable', 'integer'],
+            'field' => ['sometimes', Field::rule()], // changing it moves the item to another field
             'is_published' => ['sometimes', 'boolean'],
             ...MediaRules::one('badge'),
             'badge.type' => ['required_with:badge', Rule::in(['image', 'document'])], // badge image or certificate PDF

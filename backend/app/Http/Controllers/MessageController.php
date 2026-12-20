@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Field;
 use App\Models\Message;
 use Illuminate\Http\Request;
 
@@ -25,6 +26,7 @@ class MessageController extends Controller
             'subject' => ['nullable', 'string', 'max:150'],
             'body' => ['required', 'string', 'min:10', 'max:5000'],
             'website' => ['nullable', 'string', 'max:255'], // honeypot: must stay empty
+            'field' => ['nullable', Field::rule()], // which field's page it was sent from
         ]);
 
         // A filled honeypot means a bot: answer normally so it doesn't retry, but save nothing.
@@ -33,7 +35,7 @@ class MessageController extends Controller
         }
 
         Message::create([
-            ...collect($data)->only(['name', 'email', 'subject', 'body'])->all(),
+            ...collect($data)->only(['name', 'email', 'subject', 'body', 'field'])->all(),
             'meta' => [
                 'ip' => $request->ip(),
                 'user_agent' => substr((string) $request->userAgent(), 0, 255),

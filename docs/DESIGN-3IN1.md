@@ -17,9 +17,9 @@ Guiding rule: **every PR deploys safely on its own.** A request without a field 
 | `security` | Security | `/security/…` |
 | `iot` | IoT | `/iot/…` |
 
-- The list is defined once on each side: backend `config/portfolio.php → fields` (plus a `App\Enums\Field` backed enum for validation), and frontend `src/config/fields.js` (key, label, short label, prefix, tagline). A test on each side checks that the keys match.
+- The list is defined once on each side: backend `App\Enums\Field` (backed enum, also used for validation), and frontend `src/config/fields.js` (key, label, short label, prefix, tagline). A test on each side checks that the keys match.
 - It is stored as a plain `string(16)` column, not a Postgres enum, so adding a fifth field later needs no migration.
-- **A field goes live once its profile has been saved.** Until then its URLs return the 404 page and the switcher hides it. This lets the owner build Network content in private on the shared DB.
+- **Developer is always live** (its profile has never been saved; the site runs on the defaults in `config/profile.js`). **Every other field goes live once its profile has been saved.** Until then its URLs return the 404 page and the switcher hides it. This lets the owner build Network content in private on the shared DB.
 
 ## 2. Schema (additive only: shared DB, auto-migrate on Render)
 
@@ -52,7 +52,7 @@ One migration, `2027_01_xx_000001_add_field_to_content.php`:
 **Public cache (`CachePublicResponse`)**: today it **skips every request that has a query string**, so `?field=` would never be cached. Change:
 - Allow exactly one query parameter, `field`. Any other parameter (e.g. `?drafts=1`) still bypasses the cache.
 - Key: `public-response:{version}:{path}:{field}`, where the field is normalised (missing → `developer`), so `/api/projects` and `/api/projects?field=developer` share one entry.
-- Only valid fields reach `Cache::put` (an invalid one gets a 422, and only 200s are stored), so random values can't fill the cache.
+- Only valid field names are cached at all. Routes that ignore `field` (hobbies…) answer 200 to any value, so a 422 alone wouldn't stop random values from filling the cache.
 - Invalidation is unchanged: any admin write bumps the global version, which flushes all fields. That's fine at this traffic level.
 
 **Writes (admin):**
