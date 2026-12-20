@@ -4,6 +4,7 @@
   • Quick toggles: Published (draft = hidden from visitors) and ★ Featured (home page)
   • Add/Edit form with gallery uploads and a live preview of the public card
   • Delete shows "Undo" for a few seconds before it's permanent
+  • ⧉ copies a project into another portfolio field, as a draft (same media files)
 -->
 <template>
   <section>
@@ -97,6 +98,12 @@
                 :label="`Published: ${project.title}`"
                 hide-label
                 @update:model-value="toggle(project, 'is_published')"
+              />
+              <CopyToFieldMenu
+                :current="field"
+                :label="project.title"
+                :busy="copyingId === project.id"
+                @copy="(target) => copyTo(project, target)"
               />
               <button
                 type="button"
@@ -276,6 +283,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import AdminModal from '@/components/admin/AdminModal.vue'
+import CopyToFieldMenu from '@/components/admin/CopyToFieldMenu.vue'
 import AdminPageHeader from '@/components/admin/AdminPageHeader.vue'
 import CaseStudyEditor from '@/components/admin/CaseStudyEditor.vue'
 import FieldPicker from '@/components/admin/FieldPicker.vue'
@@ -288,6 +296,7 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
 import { useCrudEditor, requiredFields } from '@/composables/useCrudEditor'
 import { useUndoableDelete } from '@/composables/useUndoableDelete'
+import { useCopyToField } from '@/composables/useCopyToField'
 import { useAdminProjectsStore } from '@/stores/content'
 import { useAdminFieldStore } from '@/stores/adminField'
 import { useToastStore } from '@/stores/toast'
@@ -297,6 +306,8 @@ import { urlFields } from '@/utils/validation'
 const adminField = useAdminFieldStore()
 const field = adminField.field // fixed: the page is re-created when the admin switches field
 const store = useAdminProjectsStore(field)
+// "Copy to field…": a draft copy in another field (same media files)
+const { copyingId, copyTo } = useCopyToField(useAdminProjectsStore, 'Project')
 const toast = useToastStore()
 const search = ref('')
 
