@@ -6,6 +6,8 @@ use App\Enums\Field;
 use App\Models\Profile;
 use App\Support\MediaRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -14,6 +16,8 @@ use Illuminate\Validation\Rule;
  * GET returns null until that field's profile is saved once from the admin; for Developer
  * the frontend then falls back to the defaults in src/config/profile.js. Other fields are
  * hidden until their profile is saved, or while the admin hides them (see fields(), publish()).
+ * Basics and social links are shared by all fields (Profile::SHARED); roles, about and
+ * skills belong to one field.
  */
 class ProfileController extends Controller
 {
@@ -65,6 +69,7 @@ class ProfileController extends Controller
     }
 
     // PUT /api/profile?field=network  (whole document; default developer; saving makes the field live)
+    // The shared part (Basics + social links) is copied to every field's profile.
     public function update(Request $request)
     {
         $data = $request->validate([
@@ -99,7 +104,16 @@ class ProfileController extends Controller
             'social_links.*.icon' => ['nullable', 'string', 'max:80', self::ICON_KEY],
         ]);
 
-        $profile = Profile::updateOrCreate(['field' => $this->field($request)->value], $data);
+        $field = $this->field($request);
+        $profile = DB::transaction(function () use ($field, $data) {
+            $profile = Profile::updateOrCreate(['field' => $field->value], $data);
+
+            // One by one (not a mass update) so HasMedia deletes a replaced photo once no row uses it
+            $shared = Arr::only($data, Profile::SHARED);
+            Profile::query()->whereKeyNot($profile->getKey())->get()->each->update($shared);
+
+            return $profile;
+        });
 
         return response()->json($profile->fresh());
     }
