@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasField;
 use App\Models\Concerns\HasMedia;
 use App\Services\Media\MediaItem;
 use Illuminate\Database\Eloquent\Model;
 
 class Project extends Model
 {
-    use HasMedia;
+    use HasField, HasMedia;
 
     protected $fillable = [
         'title',

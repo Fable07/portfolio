@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 /** A message sent through the public contact form (read in /admin/messages). */
 class Message extends Model
 {
-    protected $fillable = ['name', 'email', 'subject', 'body', 'read_at', 'meta'];
+    protected $fillable = ['name', 'email', 'subject', 'body', 'read_at', 'meta', 'field'];
 
     protected $casts = [
         'read_at' => 'datetime',

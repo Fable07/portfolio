@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasField;
 use App\Models\Concerns\HasMedia;
 use Illuminate\Database\Eloquent\Model;
 
 class Certification extends Model
 {
-    use HasMedia;
+    use HasField, HasMedia;
 
     protected $fillable = [
         'title',

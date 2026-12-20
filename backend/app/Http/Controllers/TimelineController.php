@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Field;
 use App\Models\Timeline;
 use Illuminate\Http\Request;
 
 class TimelineController extends Controller
 {
     /**
-     * GET /api/timeline
-     * Return all timeline entries ordered by order field then date
+     * GET /api/timeline  (?field=network; default developer)
+     * Return the field's timeline entries ordered by order field then date
      */
-    public function index()
+    public function index(Request $request)
     {
         return response()->json(
-            Timeline::orderBy('order')->orderBy('start_date', 'desc')->get()
+            Timeline::forField($this->field($request))->orderBy('order')->orderBy('start_date', 'desc')->get()
         );
     }
 
@@ -71,6 +72,7 @@ class TimelineController extends Controller
             'end_date' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:5000'],
             'order' => ['nullable', 'integer'],
+            'field' => ['sometimes', Field::rule()], // changing it moves the entry to another field
         ]);
     }
 }

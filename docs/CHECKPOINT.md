@@ -1,13 +1,20 @@
 # Checkpoint
 
-`Last updated: 2026-12-12 · Current phase: direct Cloudinary uploads on dev → owner opens issue + PR`
+`Last updated: 2026-12-20 · Current phase: 3-in-1 design approved → PR 1 (api field column)`
 
-## ▶ Resume here (2026-12-12)
+## ▶ Resume here (2026-12-20)
+- **3-in-1 design APPROVED 2026-12-20: `docs/DESIGN-3IN1.md` (decisions in §8: timeline per field + copy button, hobbies shared, messages tagged by field, accent colour per field, switcher icons+names, launch all 3 fields together).** Row check done (profile 0 rows, resume 1 → unique indexes safe; Developer must count as live with NO saved profile).
+- **PR 1 built on `dev`, waiting for owner to open issue + PR:** migration `2026_12_20_000001_add_field_to_content` (field on projects/certifications/timeline/profile/resume, nullable on messages; unique on profile/resume), `App\Enums\Field`, `HasField` trait (scope + fillable + enum cast), `?field=` filter on projects/certifications/timeline (missing = developer, unknown = 422), field on writes (can move items), reorder guard (ids must belong to the field), contact form accepts `field`, CachePublicResponse keys on the field and caches only valid field names. Tests 75 pass (+10 FieldTest). After merge: Render auto-migrates; curl `/api/projects?field=network` twice → X-Cache MISS then HIT.
+- **Next: PR 2** (profile & resume per field + `GET /api/fields`; Developer always listed; shared-media delete guard).
+
+## Previous resume block (2026-12-12)
+- **(done 2026-12-20) FIRST THING next session (owner request):** write the 3-in-1 design as `docs/DESIGN-3IN1.md` (schema/`field` column + migrations, API `?field=` + cache key, router prefix + field switcher, admin field selector, shared vs per-field sections, PR breakdown). Present a short summary + the open questions for owner approval. No code until approved. Also ask whether the cron-job.org keep-alive shows 200 in History.
 - **PR #7 merged (5b41d3c) with review pending (YOLO), deployed, verified.** Warm `/auth/me` (bad token) 1.35 s → **~0.41 s** (15 samples 0.39–0.50 s); first hit per PHP worker ~1.3 s (new DB connection). `/up` ~0.11 s, cached `/api/projects` ~0.11 s, bad login 422 0.56 s. `dev` synced with main (0529f19).
 - Outage 2026-12-11/12 cause: Supabase free project auto-paused after 7 days idle; owner restored it. **Owner approved a keep-alive ping**: cron-job.org, daily GET `https://portfolio-api-podn.onrender.com/api/visitors/count` (uncached, read-only DB query; `/up` does not touch the DB), timeout max, failure email on. Owner setting it up — confirm it runs (History shows 200).
-- Pull Shark: 4 merged PRs (#1, #3, #5, #7). YOLO: check github.com/Fable07?tab=achievements.
-- **Direct Cloudinary uploads — done on `dev`, PR not yet opened.** Flow: `POST /api/media/sign` {collection,name,size} → ticket (signed params incl. `allowed_formats`, image `c_limit` cap; secret never sent) → browser XHR posts the file to `api.cloudinary.com` → `POST /api/media/register` {collection,kind,public_id,name} → API reads the asset via Cloudinary Admin API, checks folder/format/size (deletes + 422 on violation), returns the media item. Local driver: sign returns `{direct:false}` → old `POST /api/media` path. Limits: images/PDF 10 MB, video 100 MB (config defaults; Render must NOT set MEDIA_MAX_* lower). CSP connect-src += api.cloudinary.com. Tests: backend 65 (+11 DirectUploadTest), frontend 49 (+3 mediaApi.spec). Verified against real Cloudinary from local (sign→upload→register→delete OK; wrong format rejected by Cloudinary).
-- **Next:** owner opens issue + PR (text given in chat), merges; Vercel + Render both redeploy. Then test on the live admin: upload a >24 MB video to a hobby/project. Then 3-in-1 portfolio design (PLAN.md §10).
+- YOLO: earned via PR #7 if GitHub shows it (github.com/Fable07?tab=achievements).
+- **Direct Cloudinary uploads — LIVE via PR #9 (merge c3b8b63), issue #8 closed manually** (PR body kept the `#N` placeholder, so no auto-close). Owner verified a >24 MB video upload on the live admin. Flow: `POST /api/media/sign` {collection,name,size} → ticket (signed params incl. `allowed_formats`, image `c_limit` cap; secret never sent) → browser XHR posts the file to `api.cloudinary.com` → `POST /api/media/register` {collection,kind,public_id,name} → API reads the asset via Cloudinary Admin API, checks folder/format/size (deletes + 422 on violation), returns the media item. Local driver: sign returns `{direct:false}` → old `POST /api/media` path. Limits: images/PDF 10 MB, video 100 MB (config defaults; Render must NOT set MEDIA_MAX_* lower). CSP connect-src += api.cloudinary.com. Tests: backend 65 (+11 DirectUploadTest), frontend 49 (+3 mediaApi.spec). Verified against real Cloudinary from local (sign→upload→register→delete OK; wrong format rejected by Cloudinary).
+- **Next:** 3-in-1 portfolio (Developer / Network / Security / IoT) — Opus writes the design (PLAN.md §10 open points) for owner approval, then ~6–8 small PRs. Still open for owner: confirm cron-job.org keep-alive runs (History 200); submit sitemap in Search Console; fix GitHub billing lock → Render back to checksPass.
+- Pull Shark: 5 merged PRs (#1, #3, #5, #7, #9).
 - Editor reformat in ProjectController.php discarded (owner OK). Owner's editor reformats PHP on save (`fn ($q)` → `fn($q)`, against Pint) — watch for it.
 
 ## Previous resume block (2026-12-11)
@@ -103,7 +110,7 @@ Tell Claude: **"Winky dinky"** (resume phrase, defined in CLAUDE.md) The root `C
 
 ## Session log
 
-- **2026-12-12** — Direct browser → Cloudinary uploads built on dev (sign/register endpoints, 10 MB images / 100 MB videos), real-Cloudinary check passed.
+- **2026-12-12** — PR #9 merged; live video upload >24 MB verified by owner. Direct browser → Cloudinary uploads built on dev (sign/register endpoints, 10 MB images / 100 MB videos), real-Cloudinary check passed.
 
 - **2026-12-12** — Collaborator added + reviewer requested on PR #7 (YOLO ready). Outage root cause: **Supabase free project paused after 7 days of inactivity** → API hung on DB calls. Owner restored it; API back without a redeploy (/up 200 0.12 s, /api/projects 200 1.28 s, login bad creds 422, auth/me bad token 401 0.69 s). PR #7 merged + deployed; /auth/me 1.35 s → 0.41 s. Consider a weekly DB-touching ping to stop future pauses.
 
