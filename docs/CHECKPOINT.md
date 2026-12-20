@@ -1,8 +1,20 @@
 # Checkpoint
 
-`Last updated: 2026-12-20 · Current phase: feature-complete (PRs #11–#21 live); owner filling content → PR 6 sitemap once content is real`
+`Last updated: 2026-12-20 (end of session) · Current phase: 3-in-1 live (PRs #11–#25); next = SEO plan (docs/SEO-PLAN.md) + owner filling content`
 
-## ▶ Resume here (2026-12-20)
+## ▶ Resume here (2026-12-21)
+- **Start here:** read `docs/SEO-PLAN.md` (written 2026-12-20 from the owner's questions: why a sitemap, GitHub vs Google, how students/clients find the site). Recap it briefly, then ask the owner which items in §6 to do first:
+  - **B** PR 6 dynamic sitemap: DB-built, public fields + published projects. Today's `frontend/public/sitemap.xml` is static, 10 Developer pages, no project pages.
+  - **C** longer project write-ups (Problem / Method / Results).
+  - **D** services JSON-LD (Person + ProfessionalService, areaServed).
+- **Owner to-dos (from SEO-PLAN §5/§6 A, E):**
+  - Fill Location + Availability: empty live, shared Basics, one save updates all fields.
+  - Write each field's About with services + area; fill Roles/Skills for Network/Security/IoT; hide fields not ready (switch on admin Profile).
+  - Try the hide/show switch in the live admin (not yet done).
+  - Later: Google Business Profile, LinkedIn/freelancer profiles linking to the site, papers on Zenodo/ResearchGate, optional custom domain.
+- **State at end of 2026-12-20:** everything merged and verified live through PR #25 (shared basics). `dev` = `main` + docs-only commits (CHECKPOINT, SEO-PLAN) → they ride along with the next PR. Pull Shark 13. Still open: cron-job.org keep-alive History 200; submit sitemap in Search Console (after B); optional backend hardening (PUT profile/resume take the field from the query only).
+
+## Previous resume block (2026-12-20)
 - **3-in-1 design APPROVED 2026-12-20: `docs/DESIGN-3IN1.md` (decisions in §8: timeline per field + copy button, hobbies shared, messages tagged by field, accent colour per field, switcher icons+names, launch all 3 fields together).** Row check done (profile 0 rows, resume 1 → unique indexes safe; Developer must count as live with NO saved profile).
 - **PR 1 LIVE: PR #11 merged (3804206), Render auto-migrated, verified 2026-12-20:** `?field=network` MISS 1.15 s → HIT 0.12 s; no field = developer (1 project, field developer); `?field=marketing` 422; `hobbies?field=random1` 200 not cached; resume row is `developer`; site 200. Contents: migration `2026_12_20_000001_add_field_to_content` (field on projects/certifications/timeline/profile/resume, nullable on messages; unique on profile/resume), `App\Enums\Field`, `HasField` trait (scope + fillable + enum cast), `?field=` filter on projects/certifications/timeline (missing = developer, unknown = 422), field on writes (can move items), reorder guard (ids must belong to the field), contact form accepts `field`, CachePublicResponse keys on the field and caches only valid field names. Tests 75 pass (+10 FieldTest). After merge: Render auto-migrates; curl `/api/projects?field=network` twice → X-Cache MISS then HIT.
 - **PR 2 LIVE: PR #13 merged (39d1efe), verified 2026-12-20:** `/api/fields` → `["developer"]` (HIT 0.12 s); `profile?field=network` `{}` MISS→HIT; resume Developer row `/resume.pdf`, `resume?field=security` empty; unknown field 422; site 200. Contents: Profile/Resume use HasField; `GET/PUT /api/profile?field=` and `/api/resume?field=` (updateOrCreate per field; resume Developer row = the one the create_resume_table migration inserted); `GET /api/fields` (cached) = developer + fields with a saved profile, in menu order; `MediaReferences` (shared list of media models, used by HasMedia + media:prune) → a file is deleted only when no row uses it. Tests 80 pass (+5 FieldProfileTest). No migration. After merge: curl `/api/fields` → `["developer"]`, `/api/profile?field=network` → `{}`.
