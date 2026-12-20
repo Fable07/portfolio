@@ -16,18 +16,32 @@ import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import CommandPalette from '@/components/palette/CommandPalette.vue'
 import { useGlobalShortcuts } from '@/composables/useCommandPalette'
+import { useField } from '@/composables/useField'
+import { DEFAULT_FIELD, fieldInfo } from '@/config/fields'
 
 const route = useRoute()
 const isAdmin = computed(() => route.path.startsWith('/admin'))
+const field = useField()
 
 useGlobalShortcuts()
 
-// canonical + og:url point at the clean URL (no ?query or #hash) so search engines index one copy
+// canonical + og:url point at the clean URL (no ?query or #hash) so search engines index one copy.
+// Network/Security/IoT pages get the field in the title ("Projects · Network") and description,
+// and <html data-field> switches the accent colour (main.css). Developer pages are unchanged.
 useHead(() => {
-  const description = route.meta.description ?? 'Portfolio of Jefferson S. Caragay.'
+  const isDeveloper = field.value === DEFAULT_FIELD
+  const info = fieldInfo(field.value)
+  const pageTitle = route.meta.title
+  const description = isDeveloper
+    ? (route.meta.description ?? 'Portfolio of Jefferson S. Caragay.')
+    : `${info.description} portfolio of Jefferson S. Caragay${pageTitle ? ` — ${pageTitle}` : ''}.`
   const url = window.location.origin + route.path
   return {
-    title: route.meta.title,
+    title:
+      isDeveloper || route.name === 'not-found'
+        ? pageTitle
+        : [pageTitle, info.label].filter(Boolean).join(' · '),
+    htmlAttrs: { 'data-field': isDeveloper ? undefined : field.value },
     link: [{ rel: 'canonical', href: url }],
     meta: [
       { name: 'description', content: description },

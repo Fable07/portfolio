@@ -21,7 +21,8 @@
       <AppSidebar :visitor-count="visitorCount" />
       <MobileHeader :visitor-count="visitorCount" />
 
-      <div class="min-w-0 flex-1 max-nav:pt-16">
+      <!-- Leave room on the right for the field switcher rail when it shows -->
+      <div class="min-w-0 flex-1 max-nav:pt-16" :class="{ 'nav:pr-[92px]': hasFieldSwitcher }">
         <main id="main" class="mx-auto max-w-[1200px] focus:outline-none" tabindex="-1">
           <RouterView v-slot="{ Component, route }">
             <!-- Page transition: fade/slide in, fade out (disabled for reduced-motion users in main.css) -->
@@ -50,6 +51,7 @@
       </div>
     </div>
 
+    <FieldSwitcher variant="rail" />
     <AppToast />
   </div>
 </template>
@@ -60,6 +62,9 @@ import MobileHeader from '@/components/layout/MobileHeader.vue'
 import ScrollProgressBar from '@/components/layout/ScrollProgressBar.vue'
 import BackToTopButton from '@/components/layout/BackToTopButton.vue'
 import AppToast from '@/components/common/AppToast.vue'
+import FieldSwitcher from '@/components/layout/FieldSwitcher.vue'
+import { useFieldsStore } from '@/stores/fields'
+import { computed } from 'vue'
 import { useScrollProgress } from '@/composables/useScrollProgress'
 import { useVisitorCount } from '@/composables/useVisitorCount'
 import { modKeyLabel } from '@/composables/useCommandPalette'
@@ -67,4 +72,6 @@ import { modKeyLabel } from '@/composables/useCommandPalette'
 const { progress, showBackToTop, scrollToTop, update: updateScroll } = useScrollProgress()
 const { count: visitorCount } = useVisitorCount()
 const currentYear = new Date().getFullYear()
+const fields = useFieldsStore()
+const hasFieldSwitcher = computed(() => fields.status === 'ready' && fields.live.length > 1)
 </script>

@@ -8,6 +8,10 @@
       class="mb-4 border-b border-line pb-4 text-base font-bold tracking-[0.5px] text-accent no-underline"
     >
       My Portfolio
+      <!-- Which field this is (Network, Security, IoT); nothing extra on Developer -->
+      <span v-if="field !== DEFAULT_FIELD" class="block text-xs font-semibold text-muted">
+        {{ fieldInfo(field).icon }} {{ fieldInfo(field).label }}
+      </span>
     </RouterLink>
 
     <SearchButton class="mb-4" />
@@ -34,6 +38,8 @@
 </template>
 
 <script setup>
+import { useField } from '@/composables/useField'
+import { DEFAULT_FIELD, fieldInfo } from '@/config/fields'
 import NavLinks from './NavLinks.vue'
 import SearchButton from './SearchButton.vue'
 import ThemeToggle from './ThemeToggle.vue'
@@ -42,4 +48,6 @@ import VisitorBadge from './VisitorBadge.vue'
 defineProps({
   visitorCount: { type: Number, default: 0 },
 })
+
+const field = useField()
 </script>

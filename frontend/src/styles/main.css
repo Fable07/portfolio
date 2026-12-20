@@ -50,6 +50,40 @@
   --glow: rgba(13, 148, 136, 0.28);
 }
 
+/* Accent colour per portfolio field (3-in-1 portfolio). App.vue sets <html data-field="…">
+   on Network/Security/IoT pages; Developer (no attribute) keeps the green above.
+   Light-theme colours are tuned like the teal: ≥ 3.7:1 on white, ≥ 4.5:1 for ink text on them. */
+[data-field='network'] {
+  --accent: #7cb8ff;
+  --accent-2: #4f97ec;
+  --glow: rgba(124, 184, 255, 0.3);
+}
+[data-theme='light'][data-field='network'] {
+  --accent: #3a86e0;
+  --accent-2: #5a9cf0;
+  --glow: rgba(58, 134, 224, 0.28);
+}
+[data-field='security'] {
+  --accent: #ff8f8f;
+  --accent-2: #e86262;
+  --glow: rgba(255, 143, 143, 0.3);
+}
+[data-theme='light'][data-field='security'] {
+  --accent: #e65050;
+  --accent-2: #f06c6c;
+  --glow: rgba(230, 80, 80, 0.26);
+}
+[data-field='iot'] {
+  --accent: #ffc46b;
+  --accent-2: #f0a63c;
+  --glow: rgba(255, 196, 107, 0.3);
+}
+[data-theme='light'][data-field='iot'] {
+  --accent: #c27a0e;
+  --accent-2: #d98f1f;
+  --glow: rgba(194, 122, 14, 0.26);
+}
+
 @theme inline {
   --color-page: var(--bg);
   --color-card: var(--card);
