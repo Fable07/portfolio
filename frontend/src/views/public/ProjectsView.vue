@@ -76,8 +76,10 @@ import PageSection from '@/components/common/PageSection.vue'
 import ProjectCard from '@/components/common/ProjectCard.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
+import { useField } from '@/composables/useField'
 
-const store = useProjectsStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const store = useProjectsStore(field)
 const route = useRoute()
 const router = useRouter()
 

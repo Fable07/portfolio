@@ -49,8 +49,10 @@
 import { computed, onMounted } from 'vue'
 import PageSection from '@/components/common/PageSection.vue'
 import { useProfileStore } from '@/stores/profile'
+import { useField } from '@/composables/useField'
 
-const profileStore = useProfileStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const profileStore = useProfileStore(field)
 const profile = computed(() => profileStore.profile)
 
 onMounted(() => profileStore.load())

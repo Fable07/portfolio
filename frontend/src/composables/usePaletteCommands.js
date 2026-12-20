@@ -5,6 +5,7 @@ import { useTheme } from '@/composables/useTheme'
 import { useToastStore } from '@/stores/toast'
 import { useProfileStore } from '@/stores/profile'
 import { useCertificationsStore, useProjectsStore, useResumeStore } from '@/stores/content'
+import { useField } from '@/composables/useField'
 
 /**
  * usePaletteCommands — everything the command palette can search and run.
@@ -19,6 +20,7 @@ import { useCertificationsStore, useProjectsStore, useResumeStore } from '@/stor
  *   run()     what happens on Enter / click
  *
  * Projects and certifications come from the stores, so new admin content appears automatically.
+ * The palette stays mounted across pages, so it follows the current page's portfolio field.
  * To add an action: push a new object into `actions` below.
  */
 
@@ -38,18 +40,19 @@ export function usePaletteCommands() {
   const router = useRouter()
   const theme = useTheme()
   const toast = useToastStore()
-  const projects = useProjectsStore()
-  const certifications = useCertificationsStore()
-  const resume = useResumeStore()
-  const profileStore = useProfileStore()
-  const profile = computed(() => profileStore.profile)
+  const field = useField()
+  const projects = computed(() => useProjectsStore(field.value))
+  const certifications = computed(() => useCertificationsStore(field.value))
+  const resume = computed(() => useResumeStore(field.value))
+  const profileStore = computed(() => useProfileStore(field.value))
+  const profile = computed(() => profileStore.value.profile)
 
-  /** Load searchable data the first time the palette opens (cached afterwards). */
+  /** Load searchable data when the palette opens (cached afterwards, per field). */
   function loadData() {
-    projects.load()
-    certifications.load()
-    resume.load()
-    profileStore.load()
+    projects.value.load()
+    certifications.value.load()
+    resume.value.load()
+    profileStore.value.load()
   }
 
   const pages = publicNav.map((page) => ({
@@ -100,7 +103,7 @@ export function usePaletteCommands() {
           },
         ]
       : []),
-    ...(resume.pdfUrl
+    ...(resume.value.pdfUrl
       ? [
           {
             id: 'action:resume-pdf',
@@ -109,14 +112,14 @@ export function usePaletteCommands() {
             subtitle: 'Opens in a new tab',
             keywords: 'cv',
             icon: '⬇️',
-            run: () => window.open(resume.pdfUrl, '_blank', 'noopener'),
+            run: () => window.open(resume.value.pdfUrl, '_blank', 'noopener'),
           },
         ]
       : []),
   ])
 
   const projectCommands = computed(() =>
-    projects.items.map((project) => ({
+    projects.value.items.map((project) => ({
       id: `project:${project.id}`,
       group: 'Projects',
       title: project.title,
@@ -128,7 +131,7 @@ export function usePaletteCommands() {
   )
 
   const certificationCommands = computed(() =>
-    certifications.items.map((cert) => ({
+    certifications.value.items.map((cert) => ({
       id: `cert:${cert.id}`,
       group: 'Certifications',
       title: cert.title,

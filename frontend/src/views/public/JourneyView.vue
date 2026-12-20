@@ -113,6 +113,7 @@ import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
 import { useCertificationsStore, useProjectsStore, useTimelineStore } from '@/stores/content'
 import { buildJourney, JOURNEY_KINDS } from '@/utils/journey'
+import { useField } from '@/composables/useField'
 
 const DOT_CLASS = {
   education: 'border-sky-400/50',
@@ -123,9 +124,10 @@ const DOT_CLASS = {
 
 const route = useRoute()
 const router = useRouter()
-const timeline = useTimelineStore()
-const certifications = useCertificationsStore()
-const projects = useProjectsStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const timeline = useTimelineStore(field)
+const certifications = useCertificationsStore(field)
+const projects = useProjectsStore(field)
 
 const stores = [timeline, certifications, projects]
 const loading = computed(() => stores.some((store) => store.isLoading))

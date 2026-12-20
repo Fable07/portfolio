@@ -1,0 +1,47 @@
+/**
+ * Portfolio fields — the 3-in-1 portfolio (docs/DESIGN-3IN1.md).
+ *
+ * Every field has the same pages with its own content (profile, projects, certifications,
+ * timeline, resume). Developer lives at the root (/projects); the others under a prefix
+ * (/network/projects). Hobbies, contact and the visitor counter are shared.
+ *
+ * Keep the keys in sync with the backend's App\Enums\Field (a test checks the list).
+ * A field other than Developer is public only once its profile is saved (GET /api/fields).
+ */
+export const FIELDS = [
+  { key: 'developer', label: 'Developer', icon: '💻' },
+  { key: 'network', label: 'Network', icon: '🌐' },
+  { key: 'security', label: 'Security', icon: '🛡️' },
+  { key: 'iot', label: 'IoT', icon: '📡' },
+]
+
+export const DEFAULT_FIELD = 'developer'
+
+/** Fields that live under a URL prefix — used by the router's `:field` pattern. */
+export const PREFIXED_FIELDS = FIELDS.map((field) => field.key).filter(
+  (key) => key !== DEFAULT_FIELD,
+)
+
+export function isField(key) {
+  return FIELDS.some((field) => field.key === key)
+}
+
+export function fieldInfo(key) {
+  return FIELDS.find((field) => field.key === key) ?? FIELDS[0]
+}
+
+/** Route param for a field: Developer has no prefix, so its param is empty. */
+export function fieldParam(key) {
+  return key === DEFAULT_FIELD ? '' : key
+}
+
+/**
+ * Add `field` to an API path. Developer is left out, so its requests stay exactly as they
+ * were before fields existed (and share the API's cache entry).
+ */
+export function withField(path, field, params = {}) {
+  const query = new URLSearchParams(params)
+  if (field && field !== DEFAULT_FIELD) query.set('field', field)
+  const text = query.toString()
+  return text ? `${path}?${text}` : path
+}

@@ -88,8 +88,10 @@ import PageSection from '@/components/common/PageSection.vue'
 import SkeletonBlock from '@/components/common/SkeletonBlock.vue'
 import StateMessage from '@/components/common/StateMessage.vue'
 import { badgeImage, cdnUrl, certificatePdf } from '@/utils/media'
+import { useField } from '@/composables/useField'
 
-const store = useCertificationsStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const store = useCertificationsStore(field)
 
 // IDs whose badge image failed to load (tracked here so shared store data isn't modified)
 const brokenBadges = reactive(new Set())

@@ -185,12 +185,14 @@ import SkillConstellation from '@/components/skills/SkillConstellation.vue'
 import { useCertificationsStore, useProjectsStore } from '@/stores/content'
 import { useProfileStore } from '@/stores/profile'
 import { buildSkillGraph, findSkill, topSkills } from '@/utils/skillGraph'
+import { useField } from '@/composables/useField'
 
 const route = useRoute()
 const router = useRouter()
-const profileStore = useProfileStore()
-const projects = useProjectsStore()
-const certifications = useCertificationsStore()
+const field = useField().value // this page's portfolio field (pages remount when it changes)
+const profileStore = useProfileStore(field)
+const projects = useProjectsStore(field)
+const certifications = useCertificationsStore(field)
 
 const loading = computed(
   () => profileStore.isLoading || projects.isLoading || certifications.isLoading,

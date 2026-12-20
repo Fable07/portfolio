@@ -1,9 +1,9 @@
-import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { profileApi } from '@/api'
 import { DEFAULT_AVATAR, defaultProfile } from '@/config/profile'
 import { resolveIcon } from '@/utils/icons'
 import { cloneMedia, previewUrl } from '@/utils/media'
+import { perFieldStore } from './perFieldStore'
 
 /**
  * Profile store — "about the owner" content (name, roles, skills, socials…).
@@ -13,8 +13,12 @@ import { cloneMedia, previewUrl } from '@/utils/media'
  *
  * Public pages call load() and read `profile`; /admin/profile edits a copy of `raw`
  * and calls save().
+ *
+ * One store per portfolio field: useProfileStore('network'). No argument = Developer.
+ * Until a field's profile is saved, `raw` shows the defaults (for Developer that is what
+ * the live site shows; other fields aren't public until saved — see stores/fields.js).
  */
-export const useProfileStore = defineStore('profile', () => {
+export const useProfileStore = perFieldStore('profile', (field) => () => {
   const saved = ref(null) // null until the API returns a saved profile
   const status = ref('idle')
   const error = ref(null)
@@ -62,7 +66,7 @@ export const useProfileStore = defineStore('profile', () => {
     error.value = null
 
     inFlight = profileApi
-      .get()
+      .get(field)
       .then((data) => {
         saved.value = data?.name ? data : null // GET returns {} before the first save
         status.value = 'ready'
@@ -76,7 +80,7 @@ export const useProfileStore = defineStore('profile', () => {
   }
 
   async function save(data) {
-    saved.value = await profileApi.update(data)
+    saved.value = await profileApi.update(data, field)
     status.value = 'ready'
   }
 
