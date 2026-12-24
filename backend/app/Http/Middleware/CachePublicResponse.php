@@ -65,13 +65,19 @@ class CachePublicResponse
         $key = 'public-response:' . self::version() . ':' . $request->path() . ':' . $field;
 
         if ($cached = Cache::get($key)) {
-            return response($cached, 200, ['Content-Type' => 'application/json', 'X-Cache' => 'HIT']);
+            // Entries from before the content type was stored are plain JSON strings
+            [$body, $type] = is_array($cached) ? [$cached['body'], $cached['type']] : [$cached, 'application/json'];
+
+            return response($body, 200, ['Content-Type' => $type, 'X-Cache' => 'HIT']);
         }
 
         $response = $next($request);
 
         if ($response->getStatusCode() === 200) {
-            Cache::put($key, $response->getContent(), (int) config('cache.public_ttl'));
+            Cache::put($key, [
+                'body' => $response->getContent(),
+                'type' => $response->headers->get('Content-Type', 'application/json'), // XML for the sitemap
+            ], (int) config('cache.public_ttl'));
             $response->headers->set('X-Cache', 'MISS');
         }
 

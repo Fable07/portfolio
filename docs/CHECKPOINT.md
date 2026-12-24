@@ -1,18 +1,19 @@
 # Checkpoint
 
-`Last updated: 2026-12-20 (end of session) · Current phase: 3-in-1 live (PRs #11–#25); next = SEO plan (docs/SEO-PLAN.md) + owner filling content`
+`Last updated: 2026-12-24 · Current phase: SEO B + D built on dev (not yet PR'd); owner filling content`
 
-## ▶ Resume here (2026-12-21)
-- **Start here:** read `docs/SEO-PLAN.md` (written 2026-12-20 from the owner's questions: why a sitemap, GitHub vs Google, how students/clients find the site). Recap it briefly, then ask the owner which items in §6 to do first:
-  - **B** PR 6 dynamic sitemap: DB-built, public fields + published projects. Today's `frontend/public/sitemap.xml` is static, 10 Developer pages, no project pages.
-  - **C** longer project write-ups (Problem / Method / Results).
-  - **D** services JSON-LD (Person + ProfessionalService, areaServed).
-- **Owner to-dos (from SEO-PLAN §5/§6 A, E):**
-  - Fill Location + Availability: empty live, shared Basics, one save updates all fields.
-  - Write each field's About with services + area; fill Roles/Skills for Network/Security/IoT; hide fields not ready (switch on admin Profile).
-  - Try the hide/show switch in the live admin (not yet done).
-  - Later: Google Business Profile, LinkedIn/freelancer profiles linking to the site, papers on Zenodo/ResearchGate, optional custom domain.
-- **State at end of 2026-12-20:** everything merged and verified live through PR #25 (shared basics). `dev` = `main` + docs-only commits (CHECKPOINT, SEO-PLAN) → they ride along with the next PR. Pull Shark 13. Still open: cron-job.org keep-alive History 200; submit sitemap in Search Console (after B); optional backend hardening (PUT profile/resume take the field from the query only).
+## ▶ Resume here (2026-12-24)
+- **Built on `dev`, all checks green, NOT yet pushed/PR'd:** SEO-PLAN items **B + D** (owner chose "B + D together").
+  - **B — dynamic sitemap:** `GET /api/sitemap.xml` (`SitemapController`): each live field's pages (`Profile::liveFields()`, the same rule `GET /api/fields` now uses) + every published project of a live field with `lastmod`. Shared pages (hobbies, contact, terminal) only under Developer (no duplicate-content copies). Addresses use `config('app.site_url')` (env `SITE_URL`, default `https://jscaragay-portfolio.vercel.app`; no Render change needed). Cached by `CachePublicResponse`, which now stores each response's Content-Type (old JSON-string entries still served). `vercel.json` rewrites `/sitemap.xml` → `https://portfolio-api-podn.onrender.com/api/sitemap.xml`; static `frontend/public/sitemap.xml` deleted (a real file would beat the rewrite). `robots.txt` unchanged (already points at `/sitemap.xml`).
+  - **D — JSON-LD:** `src/utils/structuredData.js` → Person (this field's first role, photo, skills as `knowsAbout`, http(s) social links as `sameAs`, `homeLocation`) + `Service` (serviceType = field description, provider = Person, `areaServed` = shared Location, left out while empty), added on each field's home page (ProfileView, after the profile loads). Same Person `@id` as the static block in index.html, which no longer carries `jobTitle`. Used `Service`, not `ProfessionalService` (that's a LocalBusiness type that expects a business address).
+  - Tests: backend 90 pass (+6 SitemapTest), frontend 79 pass (+5 structuredData), lint/format/build OK. Not yet seen in a browser.
+- **Next:** owner pushes `dev` and opens the PR (paste-ready text from Claude). After merge + deploy: curl `https://jscaragay-portfolio.vercel.app/sitemap.xml` (XML, X-Cache MISS→HIT), check a field home page in Google's Rich Results Test, then **owner submits `/sitemap.xml` in Search Console**.
+- **Item C is mostly already there:** projects have a case study (problem / approach / outcome + custom sections + highlights) in the admin editor and on the project page. What's missing is the content, not a feature.
+- **Owner to-dos (SEO-PLAN §5/§6 A, E):** fill Location + Availability (shared Basics, one save updates all fields; Location also feeds `areaServed`); write each field's About with services + area; fill Roles/Skills for Network/Security/IoT; **hide fields not ready — the sitemap only lists live fields**; try the hide/show switch live; later Google Business Profile, LinkedIn/freelancer profiles, papers on Zenodo/ResearchGate, optional custom domain.
+- Still open: cron-job.org keep-alive History 200; optional backend hardening (PUT profile/resume take the field from the query only).
+
+## Previous resume block (2026-12-21)
+- SEO-PLAN written 2026-12-20; everything merged and verified live through PR #25 (shared basics). Pull Shark 13.
 
 ## Previous resume block (2026-12-20)
 - **3-in-1 design APPROVED 2026-12-20: `docs/DESIGN-3IN1.md` (decisions in §8: timeline per field + copy button, hobbies shared, messages tagged by field, accent colour per field, switcher icons+names, launch all 3 fields together).** Row check done (profile 0 rows, resume 1 → unique indexes safe; Developer must count as live with NO saved profile).

@@ -1,6 +1,6 @@
 # SEO plan — how people find the portfolio on Google
 
-`Written 2026-12-20 from the owner Q&A. Status: notes + proposed work, nothing built yet.`
+`Written 2026-12-20 from the owner Q&A. Status 2026-12-24: B + D built on dev (see CHECKPOINT); C already exists as the project case study; A + E are owner tasks.`
 
 ## 1. Why a sitemap (PR 6)
 - `sitemap.xml` lists the site's page addresses for search engines. The SPA renders pages with JavaScript and navigates with buttons, so Google finds pages more slowly and less reliably by crawling. The sitemap gives it every address directly.

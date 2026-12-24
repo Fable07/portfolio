@@ -41,12 +41,7 @@ class ProfileController extends Controller
     // unless the admin has hidden them (PUT /api/fields/{field}).
     public function fields()
     {
-        $saved = Profile::query()->where('is_published', true)->pluck('field')->map(fn (Field $field) => $field->value)->all();
-
-        return response()->json(collect(Field::cases())
-            ->filter(fn (Field $field) => $field === Field::DEFAULT || in_array($field->value, $saved, true))
-            ->map(fn (Field $field) => $field->value)
-            ->values());
+        return response()->json(array_map(fn (Field $field) => $field->value, Profile::liveFields()));
     }
 
     // PUT /api/fields/{field}  { is_published: bool }  (admin)
