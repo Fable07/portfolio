@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Field;
 use App\Models\Concerns\HasField;
 use App\Models\Concerns\HasMedia;
 use App\Services\Media\MediaItem;
@@ -38,6 +39,23 @@ class Profile extends Model
     ];
 
     protected array $mediaColumns = ['avatar', 'skill_groups'];
+
+    /**
+     * Fields visitors can open, in menu order: Developer always (it has defaults), the others
+     * once their profile is saved and while the admin hasn't hidden them.
+     * Used by GET /api/fields and the sitemap, so both agree.
+     *
+     * @return list<Field>
+     */
+    public static function liveFields(): array
+    {
+        $saved = static::query()->where('is_published', true)->pluck('field')->map(fn (Field $field) => $field->value)->all();
+
+        return array_values(array_filter(
+            Field::cases(),
+            fn (Field $field) => $field === Field::DEFAULT || in_array($field->value, $saved, true),
+        ));
+    }
 
     /** Skill icons are nested inside skill_groups, so collect them for HasMedia cleanup. */
     public function mediaIn(string $column, mixed $value): array

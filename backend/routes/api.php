@@ -11,6 +11,7 @@ use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\CachePublicResponse;
 use App\Http\Middleware\FlushPublicCache;
 
@@ -35,6 +36,7 @@ Route::middleware(CachePublicResponse::class)->group(function () {
     Route::get('/timeline', [TimelineController::class, 'index']);
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::get('/fields', [ProfileController::class, 'fields']); // live portfolio fields (3-in-1)
+    Route::get('/sitemap.xml', [SitemapController::class, 'index']); // served by the site at /sitemap.xml
 });
 
 // Contact form — 5 messages per hour per IP

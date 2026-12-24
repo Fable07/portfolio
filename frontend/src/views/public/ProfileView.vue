@@ -160,6 +160,7 @@
 
 <script setup>
 import { computed, onMounted } from 'vue'
+import { useHead } from '@unhead/vue'
 import { useRouter } from 'vue-router'
 import HoverVideo from '@/components/common/HoverVideo.vue'
 import PageSection from '@/components/common/PageSection.vue'
@@ -168,6 +169,7 @@ import { useTypewriter } from '@/composables/useTypewriter'
 import { useProjectsStore } from '@/stores/content'
 import { useProfileStore } from '@/stores/profile'
 import { cdnUrl } from '@/utils/media'
+import { buildStructuredData } from '@/utils/structuredData'
 import { useField } from '@/composables/useField'
 
 const router = useRouter()
@@ -179,6 +181,22 @@ const profile = computed(() => profileStore.profile)
 const featured = computed(() => projects.items.filter((project) => project.is_featured).slice(0, 3))
 
 const { text: typedRole } = useTypewriter(() => profile.value.roles)
+
+// Person + Service JSON-LD for this field (utils/structuredData.js). Added once the profile
+// has loaded, so another field's page never briefly describes the Developer defaults.
+useHead(() => ({
+  script: profileStore.isLoading
+    ? []
+    : [
+        {
+          key: 'field-structured-data',
+          type: 'application/ld+json',
+          textContent: JSON.stringify(
+            buildStructuredData(profile.value, field, window.location.origin),
+          ),
+        },
+      ],
+}))
 
 onMounted(() => {
   profileStore.load()

@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Public site (Vercel) — the address the sitemap lists pages under, not this API's own URL
+    'site_url' => rtrim(env('SITE_URL', 'https://jscaragay-portfolio.vercel.app'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
